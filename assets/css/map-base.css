@@ -113,7 +113,8 @@ input:checked + .slider:before { transform: translateX(18px); }
 .entity-row { width: 100%; text-align: left; padding: 6px 12px; border-radius: 6px; border: 1px solid #e5e7eb; font-size: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #fff; }
 .entity-row.is-selected { border-color: var(--accent); background: #fde8e8; }
 .entity-color-indicator { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); display: inline-block; position: relative; overflow: hidden; }
-.project-controls { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
+.export-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 16px; background: #ffffff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.project-controls { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .project-save-status { flex-basis: 100%; min-height: 1em; font-size: 11px; color: #64748b; }
 .project-controls .btn-primary { background: #0284C7; border-color: #0284C7; }
 .project-controls .btn-primary:hover { background: #0369a1; }
@@ -129,6 +130,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 .btn-download-png { background: #f97316; border-color: #f97316; color: #ffffff; }
 .btn-download-png:hover { background: #ea580c; color: #ffffff; }
 @media (max-width: 760px) {
+  .export-bar { grid-template-columns: 1fr; }
   .project-controls { flex-wrap: wrap; }
   .export-panel { align-items: flex-start; margin-left: 0; }
   .export-intro { text-align: left; }
