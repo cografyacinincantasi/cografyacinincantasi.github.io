@@ -295,19 +295,22 @@
 
     <!-- 3. İNDİRME KONTROLLERİ -->
     <section class="export-bar" style="background: #ffffff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-      <div class="export-intro" style="font-size: 12px; color: #64748b; font-weight: 500;">
-        Yüksek çözünürlüklü baskı ve vektör formatlarında doğrudan indirebilirsiniz.
-      </div>
       <div class="project-controls">
         <button id="save-project" type="button" class="btn btn-primary">Haritayı Kaydet</button>
         <button id="open-project" type="button" class="btn btn-primary">Harita Dosyasını Aç</button>
+        <button id="reset-map" type="button" class="btn btn-reset">Ekrandaki Haritayı Sıfırla</button>
         <input id="project-file" type="file" accept=".json,application/json" hidden>
         <span id="project-save-status" class="project-save-status" role="status" aria-live="polite"></span>
       </div>
-      <div class="export-downloads">
-        <button id="download-svg" class="btn btn-vector" style="padding: 10px 20px;">SVG (Vektör) İndir</button>
-        <button id="download-png" class="btn btn-primary" style="padding: 10px 20px;">PNG İndir</button>
-        <button id="download-jpeg" class="btn btn-primary" style="padding: 10px 20px;">JPEG İndir</button>
+      <div class="export-panel">
+        <div class="export-intro" style="font-size: 12px; color: #64748b; font-weight: 500;">
+          Yüksek çözünürlüklü baskı ve vektör formatlarında doğrudan indirebilirsiniz.
+        </div>
+        <div class="export-downloads">
+          <button id="download-svg" class="btn btn-download-svg" style="padding: 10px 20px;">SVG (Vektör) İndir</button>
+          <button id="download-jpeg" class="btn btn-download-jpg" style="padding: 10px 20px;">JPG İndir</button>
+          <button id="download-png" class="btn btn-download-png" style="padding: 10px 20px;">PNG İndir</button>
+        </div>
       </div>
     </section>
 
@@ -348,6 +351,7 @@
             <li><strong>SVG (Vektör):</strong> Adobe Illustrator / InDesign'da katman katman düzenlemek için vektörel indirir.</li>
             <li><strong>PNG / JPEG:</strong> Sunumlar ve sınav kağıtları için yüksek çözünürlüklü (20 cm - 600 DPI) görsel çıktısı verir.</li>
             <li><strong>Haritayı Kaydet:</strong> Çalışmanız bu tarayıcıya otomatik kaydedilir. Bu düğmeyle JSON yedeği indirebilir, <strong>Harita Dosyasını Aç</strong> ile bu dosyayı daha sonra geri yükleyebilirsiniz. Başka bir tarayıcıda veya cihazda kullanmak için JSON dosyasını taşıyın.</li>
+            <li><strong>Ekrandaki Haritayı Sıfırla:</strong> Haritayı ilk açılış görünümüne döndürür ve bu tarayıcıdaki otomatik kaydı siler.</li>
           </ul>
         </div>
       </div>

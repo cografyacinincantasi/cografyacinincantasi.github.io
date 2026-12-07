@@ -98,10 +98,12 @@ window.MapTools = (function () {
   function bindProjectPersistence({ mapType, getState, applyState, getLabelGroup, getSvg, getCurrentVB }) {
     const saveButton = document.getElementById("save-project");
     const openButton = document.getElementById("open-project");
+    const resetButton = document.getElementById("reset-map");
     const fileInput = document.getElementById("project-file");
     const status = document.getElementById("project-save-status");
     const storageKey = `${projectFormat}:${mapType}:v1`;
     let isRestoring = false;
+    let skipPageHideSave = false;
     let saveTimer = null;
 
     function setStatus(message) {
@@ -139,7 +141,7 @@ window.MapTools = (function () {
 
     window.addEventListener("pagehide", () => {
       window.clearTimeout(saveTimer);
-      saveToBrowser();
+      if (!skipPageHideSave) saveToBrowser();
     });
 
     async function loadProject(project) {
@@ -181,6 +183,19 @@ window.MapTools = (function () {
     };
 
     openButton.onclick = () => fileInput.click();
+    resetButton.onclick = () => {
+      if (!window.confirm("Ekrandaki harita ve bu tarayıcıdaki otomatik kayıt silinip varsayılan görünüm yüklenecek. Devam edilsin mi?")) return;
+      window.clearTimeout(saveTimer);
+      try {
+        localStorage.removeItem(storageKey);
+        skipPageHideSave = true;
+        window.location.reload();
+      } catch (error) {
+        console.error("Harita sıfırlanamadı:", error);
+        setStatus("Harita sıfırlanamadı; tarayıcı kaydına erişilemiyor.");
+        alert("Tarayıcıdaki kayıt temizlenemediği için harita sıfırlanamadı.");
+      }
+    };
     fileInput.onchange = async () => {
       const file = fileInput.files && fileInput.files[0];
       fileInput.value = "";
