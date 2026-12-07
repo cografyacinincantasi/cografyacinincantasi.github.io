@@ -115,6 +115,17 @@ input:checked + .slider:before { transform: translateX(18px); }
 .entity-color-indicator { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); display: inline-block; position: relative; overflow: hidden; }
 .project-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .project-save-status { flex-basis: 100%; min-height: 1em; font-size: 11px; color: #64748b; }
+.export-intro { flex: 1 1 auto; text-align: center; }
+.export-downloads { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.project-controls .btn-primary, .export-downloads .btn-primary { background: #0284c7; border-color: #0284c7; }
+.project-controls .btn-primary:hover, .export-downloads .btn-primary:hover { background: #0369a1; }
+.export-downloads .btn-vector { background: #0284c7; }
+.export-downloads .btn-vector:hover { opacity: 0.9; }
+@media (max-width: 760px) {
+  .export-intro { flex-basis: 100%; text-align: left; }
+  .project-controls, .export-downloads { flex: 1 1 100%; }
+  .export-downloads { justify-content: flex-start; }
+}
 .entity-color-indicator.is-none::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(to top left, transparent calc(50% - 1px), #dc2626 calc(50% - 1px), #dc2626 calc(50% + 1px), transparent calc(50% + 1px));

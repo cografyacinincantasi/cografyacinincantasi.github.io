@@ -22,7 +22,7 @@ Ders sunumları, çalışma yaprakları, sınav soruları ve dizgi süreçleri i
 
 * **Adobe Tarzı Renk Seçici:** RGB, HEX ve şeffaf (renksiz) dolgu seçenekleriyle harita zemini, sınırlar, katmanlar ve etiketler için tam renk kontrolü.
 * **Metin & Şekil Ekleme:** Özelleştirilebilir punto ve renkte metin, Romen rakamı (I–V), harf/rakam ve geometrik işaretler (dolu/boş daire, üçgen, kare, beşgen, elips, yıldız, konum pini, deprem halkası ve tarihi yer simgesi) ekleyip harita üzerinde sürükleyebilme; çift tıklamayla hızlı silme.
-* **Projeyi Kaydet & Aç:** Çalışma aynı tarayıcıda otomatik kaydedilir; JSON proje dosyası olarak indirilebilir ve daha sonra içe aktarılabilir. Üyelik gerekmez.
+* **Haritayı Kaydet & Aç:** Harita çalışması aynı tarayıcıda otomatik kaydedilir. **Haritayı Kaydet** düğmesi çalışmanın JSON yedeğini indirir; **Harita Dosyasını Aç** düğmesi bu dosyayı daha sonra geri yükler. Otomatik kayıt başka tarayıcıya/cihaza aktarılmaz; cihazlar arasında devam etmek için JSON dosyasını kullanın. Üyelik gerekmez.
 * **Baskıya & Dizgiye Hazır Çıktı:**
   * **SVG (Vektör):** Adobe Illustrator ve InDesign gibi programlarda katmanlı düzenleme için temiz vektör çıktısı.
   * **PNG / JPEG:** Sınav kağıtları ve sunumlar için 20 cm genişlikte 600 DPI yüksek çözünürlüklü görsel çıktısı.
