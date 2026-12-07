@@ -26,4 +26,12 @@ Ders sunumları, çalışma yaprakları, sınav soruları ve dizgi süreçleri i
   * **SVG (Vektör):** Adobe Illustrator ve InDesign gibi programlarda katmanlı düzenleme için temiz vektör çıktısı.
   * **PNG / JPEG:** Sınav kağıtları ve sunumlar için 20 cm genişlikte 600 DPI yüksek çözünürlüklü görsel çıktısı.
 
+## Harita Verileri
+
+Harita geometrileri ve akarsu-göl katmanları `assets/data/` altında tutulur; harita ekranlarının çalışması için harici GeoJSON servislerine bağlantı gerekmez.
+
+* Ülke sınırları `datasets/geo-countries` deposunun `68b790223932ff909e68e6e2351381d93c6393d3` sürümünden alınmıştır. MIT lisans metni `assets/data/LICENSE-geo-countries` içindedir.
+* Türkiye il sınırları ile Türkiye ve dünya akarsu-göl verileri Natural Earth Vector'ın `ca96624a56bd078437bca8184e78163e5039ad19` sürümünden türetilmiştir. Natural Earth verileri kamu malıdır.
+
+PNG ve JPEG çıktıları 20 cm genişlikte 600 DPI çözünürlük bilgisiyle; SVG çıktıları ise 20 cm fiziksel genişlikte kaydedilir.
 

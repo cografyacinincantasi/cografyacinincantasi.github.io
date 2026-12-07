@@ -241,7 +241,126 @@ window.MapTools = (function () {
     document.getElementById("add-star-btn").onclick = () => createSvgShape("star");
   }
 
+  function crc32(bytes) {
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) {
+        crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+      }
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  async function addPngDpiMetadata(blob, dpi) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (!signature.every((byte, index) => bytes[index] === byte)) {
+      throw new Error("PNG imzası geçersiz.");
+    }
+
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let offset = 8;
+    let insertOffset = -1;
+    let replaceStart = -1;
+    let replaceEnd = -1;
+
+    while (offset + 12 <= bytes.length) {
+      const end = offset + 12 + view.getUint32(offset, false);
+      if (end > bytes.length) throw new Error("PNG parça uzunluğu geçersiz.");
+      const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+      if (type === "IHDR") insertOffset = end;
+      if (type === "pHYs") {
+        replaceStart = offset;
+        replaceEnd = end;
+        break;
+      }
+      offset = end;
+    }
+
+    if (insertOffset < 0) throw new Error("PNG başlık bilgisi bulunamadı.");
+
+    const chunk = new Uint8Array(21);
+    const chunkView = new DataView(chunk.buffer);
+    chunkView.setUint32(0, 9, false);
+    chunk.set([112, 72, 89, 115], 4);
+    const pixelsPerMeter = Math.round(dpi / 0.0254);
+    chunkView.setUint32(8, pixelsPerMeter, false);
+    chunkView.setUint32(12, pixelsPerMeter, false);
+    chunk[16] = 1;
+    chunkView.setUint32(17, crc32(chunk.subarray(4, 17)), false);
+
+    const start = replaceStart >= 0 ? replaceStart : insertOffset;
+    const end = replaceEnd >= 0 ? replaceEnd : insertOffset;
+    const output = new Uint8Array(bytes.length - (end - start) + chunk.length);
+    output.set(bytes.subarray(0, start));
+    output.set(chunk, start);
+    output.set(bytes.subarray(end), start + chunk.length);
+    return new Blob([output], { type: "image/png" });
+  }
+
+  async function addJpegDpiMetadata(blob, dpi) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+      throw new Error("JPEG imzası geçersiz.");
+    }
+
+    let offset = 2;
+    while (offset + 4 <= bytes.length) {
+      const markerStart = offset;
+      if (bytes[offset] !== 0xff) break;
+      while (bytes[offset] === 0xff) offset++;
+      const marker = bytes[offset++];
+      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > bytes.length) break;
+
+      const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+      if (segmentLength < 2 || offset + segmentLength > bytes.length) break;
+      const dataOffset = offset + 2;
+      const isJfif = marker === 0xe0
+        && segmentLength >= 16
+        && String.fromCharCode(...bytes.subarray(dataOffset, dataOffset + 5)) === "JFIF\u0000";
+
+      if (isJfif) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        view.setUint8(dataOffset + 7, 1);
+        view.setUint16(dataOffset + 8, dpi, false);
+        view.setUint16(dataOffset + 10, dpi, false);
+        return new Blob([bytes], { type: "image/jpeg" });
+      }
+
+      offset = markerStart + 2 + segmentLength;
+    }
+
+    const jfif = new Uint8Array([
+      0xff, 0xe0, 0x00, 0x10,
+      0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01,
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    ]);
+    const jfifView = new DataView(jfif.buffer);
+    jfifView.setUint16(14, dpi, false);
+    jfifView.setUint16(16, dpi, false);
+    const output = new Uint8Array(bytes.length + jfif.length);
+    output.set(bytes.subarray(0, 2));
+    output.set(jfif, 2);
+    output.set(bytes.subarray(2), 2 + jfif.length);
+    return new Blob([output], { type: "image/jpeg" });
+  }
+
+  function downloadBlob(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.download = fileName;
+    link.href = url;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function bindExports({ filePrefix, getSvg, getExportViewBox }) {
+    const widthCm = 20;
+    const dpi = 600;
+
     document.getElementById("download-svg").onclick = () => {
       const svgElement = getSvg();
       if (!svgElement) return;
@@ -258,28 +377,19 @@ window.MapTools = (function () {
       });
 
       const vb = getExportViewBox();
-      cloneSvg.setAttribute("width", vb.w);
-      cloneSvg.setAttribute("height", vb.h);
+      cloneSvg.setAttribute("width", `${widthCm}cm`);
+      cloneSvg.setAttribute("height", `${(widthCm * vb.h / vb.w).toFixed(4)}cm`);
       cloneSvg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
 
       const svgString = new XMLSerializer().serializeToString(cloneSvg);
       const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(svgBlob);
-
-      const link = document.createElement("a");
-      link.download = `${filePrefix}-vektor.svg`;
-      link.href = url;
-      link.click();
-
-      URL.revokeObjectURL(url);
+      downloadBlob(svgBlob, `${filePrefix}-vektor.svg`);
     };
 
     async function exportImage(format) {
       const svgElement = getSvg();
       if (!svgElement) return;
 
-      const widthCm = 20;
-      const dpi = 600;
       const targetWidth = Math.round((widthCm * dpi) / 2.54);
 
       const cloneSvg = svgElement.cloneNode(true);
@@ -307,26 +417,51 @@ window.MapTools = (function () {
 
       const img = new Image();
       img.onload = () => {
-        const finalCanvas = document.createElement("canvas");
-        finalCanvas.width = targetWidth;
-        finalCanvas.height = targetHeight;
-        const fCtx = finalCanvas.getContext("2d");
+        try {
+          const finalCanvas = document.createElement("canvas");
+          finalCanvas.width = targetWidth;
+          finalCanvas.height = targetHeight;
+          const fCtx = finalCanvas.getContext("2d");
+          if (!fCtx) throw new Error("Canvas bağlamı oluşturulamadı.");
 
-        fCtx.imageSmoothingEnabled = true;
-        fCtx.imageSmoothingQuality = "high";
+          fCtx.imageSmoothingEnabled = true;
+          fCtx.imageSmoothingQuality = "high";
 
-        if (format === "jpeg") {
-          fCtx.fillStyle = "#ffffff";
-          fCtx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+          if (format === "jpeg") {
+            fCtx.fillStyle = "#ffffff";
+            fCtx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+          }
+
+          fCtx.drawImage(img, 0, 0, targetWidth, targetHeight);
+          URL.revokeObjectURL(url);
+
+          finalCanvas.toBlob(async (blob) => {
+            if (!blob) {
+              alert("Görsel çıktısı oluşturulamadı. Lütfen sayfayı yenileyip tekrar deneyin.");
+              return;
+            }
+
+            try {
+              const output = format === "png"
+                ? await addPngDpiMetadata(blob, dpi)
+                : await addJpegDpiMetadata(blob, dpi);
+              downloadBlob(output, `${filePrefix}-yuksek-cozunurluk.${format}`);
+            } catch (error) {
+              console.error("Görsel çıktısı hazırlanamadı:", error);
+              alert("Görsel çıktısı hazırlanamadı. Lütfen sayfayı yenileyip tekrar deneyin.");
+            }
+          }, `image/${format}`, format === "jpeg" ? 0.98 : undefined);
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          console.error("Görsel dışa aktarılamadı:", error);
+          alert("Görsel dışa aktarılamadı. Lütfen sayfayı yenileyip tekrar deneyin.");
         }
-
-        fCtx.drawImage(img, 0, 0, targetWidth, targetHeight);
+      };
+      img.onerror = () => {
         URL.revokeObjectURL(url);
-
-        const link = document.createElement("a");
-        link.download = `${filePrefix}-yuksek-cozunurluk.${format}`;
-        link.href = finalCanvas.toDataURL(`image/${format}`, format === "jpeg" ? 0.98 : undefined);
-        link.click();
+        const error = new Error("SVG görseli tarayıcı tarafından çözümlenemedi.");
+        console.error("Görsel dışa aktarılamadı:", error);
+        alert("Görsel dışa aktarılamadı. Lütfen sayfayı yenileyip tekrar deneyin.");
       };
 
       img.src = url;

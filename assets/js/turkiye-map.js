@@ -193,49 +193,35 @@ function geoJsonToSvgPath(geometry) {
 
 async function loadHydrologyData() {
   if (hydrologyLoaded || !hydrologyGroup) return;
-  hydrologyLoaded = true;
   try {
     const [riversRes, lakesRes] = await Promise.all([
-      fetch("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_rivers_lake_centerlines.geojson"),
-      fetch("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_lakes.geojson")
+      fetch("assets/data/turkiye-akarsular.geojson"),
+      fetch("assets/data/turkiye-goller.geojson")
     ]);
 
-    const isInTurkeyBox = (geom) => {
-      const str = JSON.stringify(geom.coordinates);
-      const nums = str.match(/-?\d+\.\d+/g);
-      if (!nums) return false;
-      for (let i = 0; i < nums.length; i += 2) {
-        const lon = parseFloat(nums[i]), lat = parseFloat(nums[i + 1]);
-        if (lon >= 25.0 && lon <= 45.5 && lat >= 35.5 && lat <= 42.5) return true;
-      }
-      return false;
-    };
+    if (!riversRes.ok || !lakesRes.ok) throw new Error("Yerel akarsu-göl verileri yüklenemedi.");
+    const [riversData, lakesData] = await Promise.all([riversRes.json(), lakesRes.json()]);
 
-    if (riversRes.ok) {
-      const riversData = await riversRes.json();
-      riversData.features.filter(f => f.geometry && isInTurkeyBox(f.geometry)).forEach(f => {
-        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        p.setAttribute("d", geoJsonToSvgPath(f.geometry));
-        p.setAttribute("fill", "none");
-        p.setAttribute("stroke", colorState.water);
-        p.setAttribute("stroke-width", "1.3");
-        p.setAttribute("class", "hydro-river");
-        hydrologyGroup.appendChild(p);
-      });
-    }
-    if (lakesRes.ok) {
-      const lakesData = await lakesRes.json();
-      lakesData.features.filter(f => f.geometry && isInTurkeyBox(f.geometry)).forEach(f => {
-        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        p.setAttribute("d", geoJsonToSvgPath(f.geometry));
-        p.setAttribute("fill", colorState.water);
-        p.setAttribute("stroke", colorState.water);
-        p.setAttribute("stroke-width", "0.7");
-        p.setAttribute("class", "hydro-lake");
-        hydrologyGroup.appendChild(p);
-      });
-    }
+    riversData.features.filter(f => f.geometry).forEach(f => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", geoJsonToSvgPath(f.geometry));
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", colorState.water);
+      p.setAttribute("stroke-width", "1.3");
+      p.setAttribute("class", "hydro-river");
+      hydrologyGroup.appendChild(p);
+    });
+    lakesData.features.filter(f => f.geometry).forEach(f => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", geoJsonToSvgPath(f.geometry));
+      p.setAttribute("fill", colorState.water);
+      p.setAttribute("stroke", colorState.water);
+      p.setAttribute("stroke-width", "0.7");
+      p.setAttribute("class", "hydro-lake");
+      hydrologyGroup.appendChild(p);
+    });
     updateStyles();
+    hydrologyLoaded = true;
   } catch (err) {
     console.warn("Hidrografya verisi yüklenemedi:", err);
   }
@@ -306,10 +292,9 @@ function loadMountainsData() {
 
 async function loadNeighborsData() {
   if (neighborsLoaded || !neighborsGroup) return;
-  neighborsLoaded = true;
   try {
-    const res = await fetch("https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson");
-    if (!res.ok) return;
+    const res = await fetch("assets/data/ulkeler.geojson");
+    if (!res.ok) throw new Error("Yerel ülke verileri yüklenemedi.");
     const data = await res.json();
     const targetNeighbors = [
       "Greece", "Bulgaria", "Georgia", "Armenia", "Azerbaijan",
@@ -335,6 +320,7 @@ async function loadNeighborsData() {
       }
     });
     updateStyles();
+    neighborsLoaded = true;
   } catch (err) {
     console.warn("Komşu ülkeler yüklenemedi:", err);
   }
@@ -544,19 +530,9 @@ function applyViewBox() {
 
 async function initMap() {
   try {
-    const sources = [
-      "https://raw.githubusercontent.com/cihadturhan/tr-geojson/master/geo/tr-cities-utf8.json",
-      "https://cdn.jsdelivr.net/gh/cihadturhan/tr-geojson@master/geo/tr-cities-utf8.json"
-    ];
-
-    let data = null;
-    for (let src of sources) {
-      try {
-        const res = await fetch(src);
-        if (res.ok) { data = await res.json(); break; }
-      } catch (err) {}
-    }
-    if (!data) throw new Error("GeoJSON verisi alınamadı.");
+    const res = await fetch("assets/data/turkiye-iller.geojson");
+    if (!res.ok) throw new Error("Yerel il haritası verisi yüklenemedi.");
+    const data = await res.json();
 
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svgElement = svg;
@@ -686,7 +662,8 @@ async function initMap() {
     document.getElementById("loading").classList.add("hidden");
     updateStyles();
   } catch (e) {
-    document.getElementById("loading").textContent = "Harita yüklenemedi. Lütfen bağlantınızı kontrol edin.";
+    console.error("Türkiye haritası yüklenemedi:", e);
+    document.getElementById("loading").textContent = "Harita yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyin.";
   }
 }
 

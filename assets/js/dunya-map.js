@@ -210,41 +210,38 @@ function geoJsonToSvgPath(geometry, filterTinyIslands = false) {
 
 async function loadHydrologyData() {
   if (hydrologyLoaded || !hydrologyGroup) return;
-  hydrologyLoaded = true;
   try {
     const [riversRes, lakesRes] = await Promise.all([
-      fetch("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_rivers_lake_centerlines.geojson"),
-      fetch("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_lakes.geojson")
+      fetch("assets/data/dunya-akarsular.geojson"),
+      fetch("assets/data/dunya-goller.geojson")
     ]);
-    if (riversRes.ok) {
-      const riversData = await riversRes.json();
-      riversData.features.forEach(f => {
-        if (!f.geometry) return;
-        const dStr = geoJsonToSvgPath(f.geometry, false);
-        if (!dStr) return;
-        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        p.setAttribute("d", dStr);
-        p.setAttribute("fill", "none");
-        p.setAttribute("stroke", colorState.water);
-        p.setAttribute("stroke-width", "1.1");
-        p.setAttribute("class", "hydro-river");
-        hydrologyGroup.appendChild(p);
-      });
-    }
-    if (lakesRes.ok) {
-      const lakesData = await lakesRes.json();
-      lakesData.features.forEach(f => {
-        if (!f.geometry) return;
-        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        p.setAttribute("d", geoJsonToSvgPath(f.geometry, false));
-        p.setAttribute("fill", colorState.water);
-        p.setAttribute("stroke", colorState.water);
-        p.setAttribute("stroke-width", "0.6");
-        p.setAttribute("class", "hydro-lake");
-        hydrologyGroup.appendChild(p);
-      });
-    }
+    if (!riversRes.ok || !lakesRes.ok) throw new Error("Yerel akarsu-göl verileri yüklenemedi.");
+    const [riversData, lakesData] = await Promise.all([riversRes.json(), lakesRes.json()]);
+
+    riversData.features.forEach(f => {
+      if (!f.geometry) return;
+      const dStr = geoJsonToSvgPath(f.geometry, false);
+      if (!dStr) return;
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", dStr);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", colorState.water);
+      p.setAttribute("stroke-width", "1.1");
+      p.setAttribute("class", "hydro-river");
+      hydrologyGroup.appendChild(p);
+    });
+    lakesData.features.forEach(f => {
+      if (!f.geometry) return;
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", geoJsonToSvgPath(f.geometry, false));
+      p.setAttribute("fill", colorState.water);
+      p.setAttribute("stroke", colorState.water);
+      p.setAttribute("stroke-width", "0.6");
+      p.setAttribute("class", "hydro-lake");
+      hydrologyGroup.appendChild(p);
+    });
     updateStyles();
+    hydrologyLoaded = true;
   } catch (err) {
     console.warn("Hidrografya verisi yüklenemedi:", err);
   }
@@ -514,19 +511,9 @@ function applyViewBox() {
 
 async function initMap() {
   try {
-    const sources = [
-      "https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson",
-      "https://cdn.jsdelivr.net/gh/datasets/geo-countries@master/data/countries.geojson"
-    ];
-
-    let data = null;
-    for (let src of sources) {
-      try {
-        const res = await fetch(src);
-        if (res.ok) { data = await res.json(); break; }
-      } catch (err) {}
-    }
-    if (!data) throw new Error("GeoJSON verisi alınamadı.");
+    const res = await fetch("assets/data/ulkeler.geojson");
+    if (!res.ok) throw new Error("Yerel ülke haritası verisi yüklenemedi.");
+    const data = await res.json();
 
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svgElement = svg;
@@ -661,7 +648,8 @@ async function initMap() {
     document.getElementById("loading").classList.add("hidden");
     updateStyles();
   } catch (e) {
-    document.getElementById("loading").textContent = "Harita yüklenemedi. Lütfen bağlantınızı kontrol edin.";
+    console.error("Dünya haritası yüklenemedi:", e);
+    document.getElementById("loading").textContent = "Harita yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyin.";
   }
 }
 
