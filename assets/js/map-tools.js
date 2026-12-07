@@ -357,9 +357,32 @@ window.MapTools = (function () {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function bindPdfExport() {
+    const printButton = document.getElementById("print-pdf");
+    const pageSizeInput = document.getElementById("pdf-page-size");
+    const orientationInput = document.getElementById("pdf-orientation");
+    if (!printButton || !pageSizeInput || !orientationInput) return;
+
+    printButton.onclick = () => {
+      const pageSize = pageSizeInput.value === "A3" ? "A3" : "A4";
+      const orientation = orientationInput.value === "portrait" ? "portrait" : "landscape";
+      let printStyle = document.getElementById("pdf-print-style");
+      if (!printStyle) {
+        printStyle = document.createElement("style");
+        printStyle.id = "pdf-print-style";
+        document.head.appendChild(printStyle);
+      }
+
+      printStyle.textContent = `@page { size: ${pageSize} ${orientation}; margin: 10mm; }`;
+      window.addEventListener("afterprint", () => printStyle.remove(), { once: true });
+      window.print();
+    };
+  }
+
   function bindExports({ filePrefix, getSvg, getExportViewBox }) {
     const widthCm = 20;
     const dpi = 600;
+    bindPdfExport();
 
     document.getElementById("download-svg").onclick = () => {
       const svgElement = getSvg();
