@@ -21,7 +21,7 @@ Ders sunumları, çalışma yaprakları, sınav soruları ve dizgi süreçleri i
 ## ✨ Ortak Özellikler
 
 * **Adobe Tarzı Renk Seçici:** RGB, HEX ve şeffaf (renksiz) dolgu seçenekleriyle harita zemini, sınırlar, katmanlar ve etiketler için tam renk kontrolü.
-* **Metin & Şekil Ekleme:** Özelleştirilebilir punto ve renkte metin, Romen rakamı (I–V), harf/rakam ve geometrik işaretler (daire, üçgen, kare, beşgen, elips, yıldız) ekleyip harita üzerinde sürükleyebilme; çift tıklamayla hızlı silme.
+* **Metin & Şekil Ekleme:** Özelleştirilebilir punto ve renkte metin, Romen rakamı (I–V), harf/rakam ve geometrik işaretler (dolu/boş daire, üçgen, kare, beşgen, elips, yıldız, konum pini, deprem halkası ve tarihi yer simgesi) ekleyip harita üzerinde sürükleyebilme; çift tıklamayla hızlı silme.
 * **Baskıya & Dizgiye Hazır Çıktı:**
   * **SVG (Vektör):** Adobe Illustrator ve InDesign gibi programlarda katmanlı düzenleme için temiz vektör çıktısı.
   * **PNG / JPEG:** Sınav kağıtları ve sunumlar için 20 cm genişlikte 600 DPI yüksek çözünürlüklü görsel çıktısı.

@@ -156,13 +156,15 @@ window.MapTools = (function () {
 
       const size = parseFloat(shapeSizeInput.value) || 14;
       const fillCol = colorState.shape;
-      const strokeCol = fillCol === "none" ? "#173047" : "none";
+      const markerColor = fillCol === "none" ? "#173047" : fillCol;
+      const strokeCol = fillCol === "none" ? markerColor : "none";
       const strokeW = fillCol === "none" ? "1.5" : "0";
       const pt = getSpawnPoint();
       const cx = pt.x;
       const cy = pt.y;
 
       let shapeNode = null;
+      let isOutlineMarker = false;
 
       if (type === "dot") {
         shapeNode = document.createElementNS("http://www.w3.org/2000/svg", "circle");
@@ -209,11 +211,65 @@ window.MapTools = (function () {
           pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
         }
         shapeNode.setAttribute("points", pts.join(" "));
+      } else if (type === "hollow-circle") {
+        shapeNode = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        shapeNode.setAttribute("cx", cx);
+        shapeNode.setAttribute("cy", cy);
+        shapeNode.setAttribute("r", size / 2);
+        isOutlineMarker = true;
+      } else if (type === "earthquake") {
+        shapeNode = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        shapeNode.setAttribute("transform", `translate(${cx}, ${cy})`);
+        isOutlineMarker = true;
+        [0.38, 0.69, 1].forEach(radius => {
+          const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          ring.setAttribute("cx", "0");
+          ring.setAttribute("cy", "0");
+          ring.setAttribute("r", (size * radius).toFixed(2));
+          ring.setAttribute("fill", "none");
+          ring.setAttribute("stroke", markerColor);
+          ring.setAttribute("stroke-width", Math.max(1, size * 0.08).toFixed(2));
+          shapeNode.appendChild(ring);
+        });
+      } else if (type === "pin") {
+        shapeNode = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        shapeNode.setAttribute("transform", `translate(${cx}, ${cy})`);
+        const pin = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        pin.setAttribute("d", `M 0 ${size} C ${-size * 0.15} ${size * 0.72} ${-size} ${-size * 0.1} ${-size} ${-size * 0.48} A ${size} ${size} 0 1 1 ${size} ${-size * 0.48} C ${size} ${-size * 0.1} ${size * 0.15} ${size * 0.72} 0 ${size} Z`);
+        pin.setAttribute("fill", fillCol === "none" ? "none" : fillCol);
+        pin.setAttribute("stroke", markerColor);
+        pin.setAttribute("stroke-width", Math.max(1, size * 0.08).toFixed(2));
+        shapeNode.appendChild(pin);
+
+        const pinCenter = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        pinCenter.setAttribute("cx", "0");
+        pinCenter.setAttribute("cy", (-size * 0.48).toFixed(2));
+        pinCenter.setAttribute("r", (size * 0.23).toFixed(2));
+        pinCenter.setAttribute("fill", "#ffffff");
+        pinCenter.setAttribute("stroke", markerColor);
+        pinCenter.setAttribute("stroke-width", Math.max(1, size * 0.06).toFixed(2));
+        shapeNode.appendChild(pinCenter);
+      } else if (type === "heritage") {
+        shapeNode = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        shapeNode.setAttribute("transform", `translate(${cx}, ${cy})`);
+        shapeNode.setAttribute("fill", "none");
+        shapeNode.setAttribute("stroke", markerColor);
+        shapeNode.setAttribute("stroke-width", Math.max(1, size * 0.1).toFixed(2));
+        const temple = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        temple.setAttribute("d", `M ${-size} ${-size * 0.35} L 0 ${-size} L ${size} ${-size * 0.35} Z M ${-size * 0.85} ${-size * 0.2} H ${size * 0.85} M ${-size * 0.9} ${size * 0.65} H ${size * 0.9} M ${-size} ${size * 0.85} H ${size} M ${-size * 0.62} ${-size * 0.1} V ${size * 0.6} M ${-size * 0.21} ${-size * 0.1} V ${size * 0.6} M ${size * 0.21} ${-size * 0.1} V ${size * 0.6} M ${size * 0.62} ${-size * 0.1} V ${size * 0.6}`);
+        shapeNode.appendChild(temple);
+        isOutlineMarker = true;
       }
 
       if (shapeNode) {
-        shapeNode.setAttribute("fill", fillCol);
-        if (strokeCol !== "none") {
+        if (type === "hollow-circle") {
+          shapeNode.setAttribute("fill", "none");
+          shapeNode.setAttribute("stroke", markerColor);
+          shapeNode.setAttribute("stroke-width", Math.max(1, size * 0.1).toFixed(2));
+        } else if (type !== "earthquake" && type !== "pin" && type !== "heritage") {
+          shapeNode.setAttribute("fill", fillCol);
+        }
+        if (!isOutlineMarker && strokeCol !== "none") {
           shapeNode.setAttribute("stroke", strokeCol);
           shapeNode.setAttribute("stroke-width", strokeW);
         }
@@ -239,6 +295,10 @@ window.MapTools = (function () {
     document.getElementById("add-pentagon-btn").onclick = () => createSvgShape("pentagon");
     document.getElementById("add-ellipse-btn").onclick = () => createSvgShape("ellipse");
     document.getElementById("add-star-btn").onclick = () => createSvgShape("star");
+    document.getElementById("add-hollow-circle-btn").onclick = () => createSvgShape("hollow-circle");
+    document.getElementById("add-pin-btn").onclick = () => createSvgShape("pin");
+    document.getElementById("add-earthquake-btn").onclick = () => createSvgShape("earthquake");
+    document.getElementById("add-heritage-btn").onclick = () => createSvgShape("heritage");
   }
 
   function crc32(bytes) {
