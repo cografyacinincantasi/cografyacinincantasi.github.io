@@ -306,6 +306,12 @@
         <button id="download-png" class="btn btn-danger" style="padding: 10px 20px;">PNG İndir</button>
         <button id="download-jpeg" class="btn btn-primary" style="padding: 10px 20px;">JPEG İndir</button>
       </div>
+      <div class="project-controls">
+        <button id="save-project" type="button" class="btn">Projeyi kaydet</button>
+        <button id="open-project" type="button" class="btn">Proje dosyası aç</button>
+        <input id="project-file" type="file" accept=".json,application/json" hidden>
+        <span id="project-save-status" class="project-save-status" role="status" aria-live="polite"></span>
+      </div>
     </section>
 
     <!-- KULLANIM REHBERİ ALANI -->
@@ -344,6 +350,7 @@
             <li>İlleri doğrudan harita üzerinden veya <strong>İl Listesi</strong> arama kutusundan seçip renklendirebilirsiniz.</li>
             <li><strong>SVG (Vektör):</strong> Adobe Illustrator / InDesign'da katman katman düzenlemek için vektörel indirir.</li>
             <li><strong>PNG / JPEG:</strong> Sunumlar ve sınav kağıtları için yüksek çözünürlüklü (20 cm - 600 DPI) görsel çıktısı verir.</li>
+            <li><strong>Projeyi kaydet:</strong> Çalışmanızı JSON dosyası olarak indirin veya aynı tarayıcıda otomatik kayıtla daha sonra sürdürün.</li>
           </ul>
         </div>
       </div>

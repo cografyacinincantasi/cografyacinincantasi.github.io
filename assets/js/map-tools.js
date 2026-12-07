@@ -1,6 +1,237 @@
 window.MapTools = (function () {
+  const projectFormat = "cografyacinin-cantasi-map";
+  const annotationAttributes = new Set([
+    "class", "transform", "fill", "stroke", "stroke-width", "stroke-dasharray",
+    "font-size", "font-weight", "font-family", "text-anchor", "dominant-baseline",
+    "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "points", "d"
+  ]);
+  const annotationElements = new Set(["circle", "ellipse", "g", "path", "polygon", "rect", "text"]);
+
   function trKey(str) {
     return String(str || "").toLocaleLowerCase("tr-TR").trim();
+  }
+
+  function isPlainObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function serializeAnnotation(node) {
+    const attributes = {};
+    for (const attribute of node.attributes) {
+      if (annotationAttributes.has(attribute.name)) attributes[attribute.name] = attribute.value;
+    }
+
+    const annotation = { tag: node.localName, attributes };
+    if (node.localName === "text") {
+      annotation.text = node.textContent;
+    } else {
+      annotation.children = Array.from(node.children, serializeAnnotation);
+    }
+    return annotation;
+  }
+
+  function validateAnnotation(annotation, depth, count) {
+    if (!isPlainObject(annotation) || !annotationElements.has(annotation.tag) || depth > 4) {
+      throw new Error("Proje dosyasında geçersiz bir işaret var.");
+    }
+    count.value++;
+    if (count.value > 1000 || !isPlainObject(annotation.attributes)) {
+      throw new Error("Proje dosyasında izin verilenden fazla işaret var.");
+    }
+
+    const attributes = {};
+    for (const [name, value] of Object.entries(annotation.attributes)) {
+      if (!annotationAttributes.has(name) || typeof value !== "string" || value.length > 20000 || /url\s*\(|javascript:/i.test(value)) {
+        throw new Error("Proje dosyasında geçersiz işaret bilgisi var.");
+      }
+      if (name === "class" && value !== "svg-interactive") {
+        throw new Error("Proje dosyasında geçersiz işaret sınıfı var.");
+      }
+      if (name === "transform" && !/^translate\(\s*-?[\d.]+[,\s]+-?[\d.]+\s*\)$/.test(value)) {
+        throw new Error("Proje dosyasında geçersiz işaret konumu var.");
+      }
+      attributes[name] = value;
+    }
+
+    if (annotation.tag === "text") {
+      if (typeof annotation.text !== "string" || annotation.text.length > 1000 || annotation.children !== undefined) {
+        throw new Error("Proje dosyasında geçersiz metin işareti var.");
+      }
+      return { tag: annotation.tag, attributes, text: annotation.text };
+    }
+
+    if (!Array.isArray(annotation.children) || annotation.children.length > 20 || annotation.text !== undefined) {
+      throw new Error("Proje dosyasında geçersiz şekil işareti var.");
+    }
+    return {
+      tag: annotation.tag,
+      attributes,
+      children: annotation.children.map(child => validateAnnotation(child, depth + 1, count))
+    };
+  }
+
+  function getAnnotations(labelGroup) {
+    return labelGroup ? Array.from(labelGroup.children, serializeAnnotation) : [];
+  }
+
+  function restoreAnnotations(labelGroup, annotations, getSvg, getCurrentVB) {
+    while (labelGroup.firstChild) labelGroup.firstChild.remove();
+
+    function createNode(annotation) {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", annotation.tag);
+      for (const [name, value] of Object.entries(annotation.attributes)) node.setAttribute(name, value);
+      if (annotation.tag === "text") {
+        node.textContent = annotation.text;
+      } else {
+        annotation.children.forEach(child => node.appendChild(createNode(child)));
+      }
+      return node;
+    }
+
+    annotations.forEach(annotation => {
+      const node = createNode(annotation);
+      makeInteractive(node, getSvg, getCurrentVB);
+      labelGroup.appendChild(node);
+    });
+  }
+
+  function bindProjectPersistence({ mapType, getState, applyState, getLabelGroup, getSvg, getCurrentVB }) {
+    const saveButton = document.getElementById("save-project");
+    const openButton = document.getElementById("open-project");
+    const fileInput = document.getElementById("project-file");
+    const status = document.getElementById("project-save-status");
+    const storageKey = `${projectFormat}:${mapType}:v1`;
+    let isRestoring = false;
+    let saveTimer = null;
+
+    function setStatus(message) {
+      if (status) status.textContent = message;
+    }
+
+    function makeProject() {
+      return {
+        format: projectFormat,
+        version: 1,
+        mapType,
+        savedAt: new Date().toISOString(),
+        state: {
+          ...getState(),
+          annotations: getAnnotations(getLabelGroup())
+        }
+      };
+    }
+
+    function saveToBrowser() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(makeProject()));
+        setStatus("Otomatik kaydedildi (bu tarayıcıda)");
+      } catch (error) {
+        console.error("Harita otomatik kaydedilemedi:", error);
+        setStatus("Otomatik kayıt yapılamadı; projeyi dosya olarak kaydedin.");
+      }
+    }
+
+    function scheduleSave() {
+      if (isRestoring) return;
+      window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(saveToBrowser, 400);
+    }
+
+    window.addEventListener("pagehide", () => {
+      window.clearTimeout(saveTimer);
+      saveToBrowser();
+    });
+
+    async function loadProject(project) {
+      if (!isPlainObject(project)
+        || project.format !== projectFormat
+        || project.version !== 1
+        || project.mapType !== mapType
+        || !isPlainObject(project.state)) {
+        throw new Error("Bu dosya seçili harita türüyle uyumlu bir proje dosyası değil.");
+      }
+
+      const state = { ...project.state };
+      if (!Array.isArray(state.annotations)) throw new Error("Proje dosyasında işaret bilgileri bulunamadı.");
+      const count = { value: 0 };
+      state.annotations = state.annotations.map(annotation => validateAnnotation(annotation, 0, count));
+
+      isRestoring = true;
+      try {
+        await applyState(state);
+        restoreAnnotations(getLabelGroup(), state.annotations, getSvg, getCurrentVB);
+      } finally {
+        isRestoring = false;
+      }
+      saveToBrowser();
+      setStatus("Proje açıldı ve bu tarayıcıya kaydedildi");
+    }
+
+    saveButton.onclick = () => {
+      const project = makeProject();
+      const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${mapType}-harita-projesi.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveToBrowser();
+      setStatus("Proje dosyası indirildi; tarayıcıya kaydedildi");
+    };
+
+    openButton.onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const file = fileInput.files && fileInput.files[0];
+      fileInput.value = "";
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        setStatus("Proje dosyası 2 MB sınırını aşıyor.");
+        alert("Proje dosyası çok büyük. En fazla 2 MB boyutunda bir dosya seçin.");
+        return;
+      }
+      try {
+        await loadProject(JSON.parse(await file.text()));
+      } catch (error) {
+        console.error("Harita projesi açılamadı:", error);
+        setStatus(error.message || "Proje dosyası açılamadı.");
+        alert(error.message || "Proje dosyası açılamadı.");
+      }
+    };
+
+    const svg = getSvg();
+    if (svg) {
+      const observer = new MutationObserver(scheduleSave);
+      observer.observe(svg, { attributes: true, childList: true, characterData: true, subtree: true });
+    }
+
+    document.querySelectorAll(".control-grid input").forEach(input => {
+      input.addEventListener("change", scheduleSave);
+      input.addEventListener("input", scheduleSave);
+    });
+    document.getElementById("cp-ok").addEventListener("click", scheduleSave);
+
+    let savedProject = null;
+    try {
+      savedProject = localStorage.getItem(storageKey);
+    } catch (error) {
+      console.error("Tarayıcıdaki proje kaydı okunamadı:", error);
+      setStatus("Tarayıcı kaydına erişilemiyor; projeyi dosya olarak kaydedin.");
+    }
+
+    if (savedProject) {
+      try {
+        loadProject(JSON.parse(savedProject)).catch(error => {
+          console.error("Tarayıcıdaki proje geri yüklenemedi:", error);
+          setStatus("Önceki proje geri yüklenemedi.");
+        });
+      } catch (error) {
+        console.error("Tarayıcıdaki proje kaydı okunamadı:", error);
+        setStatus("Önceki proje kaydı okunamadı.");
+      }
+    } else if (status && !status.textContent) {
+      setStatus("Otomatik kayıt açık (bu tarayıcıda)");
+    }
   }
 
   function initGitHubVersion(defaultFallback = "v1.0 • Güncel Sürüm") {
@@ -533,6 +764,8 @@ window.MapTools = (function () {
 
   return {
     trKey,
+    getAnnotations,
+    bindProjectPersistence,
     initGitHubVersion,
     bindZoomControls,
     makeInteractive,

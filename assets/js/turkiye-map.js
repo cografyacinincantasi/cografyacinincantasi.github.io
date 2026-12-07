@@ -528,6 +528,111 @@ function applyViewBox() {
   }
 }
 
+function getProjectState() {
+  return {
+    colors: { ...colorState },
+    selected: Array.from(selectedProvinceColors.entries()),
+    layers: {
+      "toggle-boundaries": toggleBoundarySwitch.checked,
+      "toggle-hydrology": toggleHydrologySwitch.checked,
+      "toggle-faults": toggleFaultsSwitch.checked,
+      "toggle-mountains": toggleMountainsSwitch.checked,
+      "toggle-neighbors": toggleNeighborsSwitch.checked,
+      "toggle-seas": toggleSeasSwitch.checked,
+      "toggle-grid": toggleGridSwitch.checked,
+      "toggle-all-names": toggleAllNamesSwitch.checked,
+      "toggle-selected-names": toggleSelectedNamesSwitch.checked
+    },
+    sizes: {
+      "label-size": document.getElementById("label-size").value,
+      "shape-size": document.getElementById("shape-size").value,
+      "all-name-size": allNameSizeInput.value,
+      "selected-name-size": selNameSizeInput.value
+    },
+    viewBox: { ...currentViewBox }
+  };
+}
+
+async function applyProjectState(state) {
+  const validColor = value => value === "none" || (typeof value === "string" && /^#[\da-f]{6}$/i.test(value));
+  const colorKeys = Object.keys(colorState);
+  if (!state.colors || Object.keys(state.colors).length !== colorKeys.length
+    || colorKeys.some(key => !Object.hasOwn(state.colors, key) || !validColor(state.colors[key]))) {
+    throw new Error("Proje dosyasındaki renk ayarları geçersiz.");
+  }
+
+  const layerControls = [
+    ["toggle-boundaries", toggleBoundarySwitch],
+    ["toggle-hydrology", toggleHydrologySwitch],
+    ["toggle-faults", toggleFaultsSwitch],
+    ["toggle-mountains", toggleMountainsSwitch],
+    ["toggle-neighbors", toggleNeighborsSwitch],
+    ["toggle-seas", toggleSeasSwitch],
+    ["toggle-grid", toggleGridSwitch],
+    ["toggle-all-names", toggleAllNamesSwitch],
+    ["toggle-selected-names", toggleSelectedNamesSwitch]
+  ];
+  if (!state.layers || layerControls.some(([id]) => typeof state.layers[id] !== "boolean")
+    || (state.layers["toggle-all-names"] && state.layers["toggle-selected-names"])) {
+    throw new Error("Proje dosyasındaki katman ayarları geçersiz.");
+  }
+
+  const sizeLimits = {
+    "label-size": [6, 40],
+    "shape-size": [4, 80],
+    "all-name-size": [4, 30],
+    "selected-name-size": [4, 30]
+  };
+  if (!state.sizes || Object.entries(sizeLimits).some(([id, [min, max]]) => {
+    const size = Number(state.sizes[id]);
+    return !Number.isFinite(size) || size < min || size > max;
+  })) {
+    throw new Error("Proje dosyasındaki yazı veya şekil boyutları geçersiz.");
+  }
+
+  const viewBox = state.viewBox;
+  if (!viewBox || !["x", "y", "w", "h"].every(key => Number.isFinite(viewBox[key]))
+    || viewBox.w <= 0 || viewBox.h <= 0
+    || ["x", "y", "w", "h"].some(key => Math.abs(viewBox[key]) > 1000000)) {
+    throw new Error("Proje dosyasındaki harita görünümü geçersiz.");
+  }
+
+  if (!Array.isArray(state.selected) || state.selected.length > provinceMap.size) {
+    throw new Error("Proje dosyasındaki il seçimleri geçersiz.");
+  }
+  const selectedEntries = new Map();
+  for (const entry of state.selected) {
+    if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== "string"
+      || !provinceMap.has(entry[0]) || !validColor(entry[1]) || selectedEntries.has(entry[0])) {
+      throw new Error("Proje dosyasında geçersiz il seçimi var.");
+    }
+    selectedEntries.set(entry[0], entry[1]);
+  }
+
+  colorKeys.forEach(key => {
+    const color = state.colors[key];
+    colorState[key] = color;
+    const preview = document.getElementById(`preview-${key}`);
+    if (preview) {
+      preview.classList.toggle("is-none", color === "none");
+      if (color !== "none") preview.style.background = color;
+    }
+  });
+  selectedProvinceColors.clear();
+  selectedEntries.forEach((color, key) => selectedProvinceColors.set(key, color));
+  Object.entries(sizeLimits).forEach(([id]) => {
+    document.getElementById(id).value = state.sizes[id];
+  });
+  ["x", "y", "w", "h"].forEach(key => { currentViewBox[key] = viewBox[key]; });
+
+  for (const [id, control] of layerControls) {
+    control.checked = state.layers[id];
+    await control.onchange();
+  }
+  updateStyles();
+  applyViewBox();
+}
+
 async function initMap() {
   try {
     const res = await fetch("assets/data/turkiye-iller.geojson");
@@ -661,6 +766,14 @@ async function initMap() {
     applyViewBox();
     document.getElementById("loading").classList.add("hidden");
     updateStyles();
+    MapTools.bindProjectPersistence({
+      mapType: "turkiye",
+      getState: getProjectState,
+      applyState: applyProjectState,
+      getLabelGroup: () => labelGroup,
+      getSvg: () => svgElement,
+      getCurrentVB: () => currentViewBox
+    });
   } catch (e) {
     console.error("Türkiye haritası yüklenemedi:", e);
     document.getElementById("loading").textContent = "Harita yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyin.";

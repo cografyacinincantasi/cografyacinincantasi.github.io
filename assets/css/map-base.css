@@ -113,6 +113,8 @@ input:checked + .slider:before { transform: translateX(18px); }
 .entity-row { width: 100%; text-align: left; padding: 6px 12px; border-radius: 6px; border: 1px solid #e5e7eb; font-size: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #fff; }
 .entity-row.is-selected { border-color: var(--accent); background: #fde8e8; }
 .entity-color-indicator { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); display: inline-block; position: relative; overflow: hidden; }
+.project-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.project-save-status { flex-basis: 100%; min-height: 1em; font-size: 11px; color: #64748b; }
 .entity-color-indicator.is-none::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(to top left, transparent calc(50% - 1px), #dc2626 calc(50% - 1px), #dc2626 calc(50% + 1px), transparent calc(50% + 1px));
