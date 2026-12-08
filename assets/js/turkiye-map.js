@@ -42,6 +42,8 @@ const toggleSeasSwitch = document.getElementById("toggle-seas");
 const toggleGridSwitch = document.getElementById("toggle-grid");
 const toggleAllNamesSwitch = document.getElementById("toggle-all-names");
 const toggleSelectedNamesSwitch = document.getElementById("toggle-selected-names");
+const boundaryWidthInput = document.getElementById("boundary-width");
+const boundaryWidthOutput = document.getElementById("boundary-width-value");
 
 const listContainer = document.getElementById("province-list");
 const countDisplay = document.getElementById("selected-count");
@@ -451,6 +453,8 @@ function updateStyles() {
   if (!svgElement) return;
   const defaultFill = colorState.base;
   const boundaryCol = colorState.boundary;
+  const boundaryWidth = boundaryWidthInput.value;
+  boundaryWidthInput.disabled = !showBoundaries;
 
   provinceMap.forEach((entry, key) => {
     const isSelected = selectedProvinceColors.has(key);
@@ -459,11 +463,10 @@ function updateStyles() {
     entry.path.setAttribute("fill", fillColor);
     if (showBoundaries && boundaryCol !== "none") {
       entry.path.setAttribute("stroke", boundaryCol);
-      entry.path.setAttribute("stroke-width", "0.85");
     } else {
       entry.path.setAttribute("stroke", fillColor === "none" ? "none" : fillColor);
-      entry.path.setAttribute("stroke-width", "0.45");
     }
+    entry.path.setAttribute("stroke-width", showBoundaries ? boundaryWidth : "0.45");
 
     if (entry.selectedNameText) entry.selectedNameText.style.display = isSelected ? "block" : "none";
 
@@ -552,7 +555,8 @@ function getProjectState() {
       "label-size": document.getElementById("label-size").value,
       "shape-size": document.getElementById("shape-size").value,
       "all-name-size": allNameSizeInput.value,
-      "selected-name-size": selNameSizeInput.value
+      "selected-name-size": selNameSizeInput.value,
+      "boundary-width": boundaryWidthInput.value
     },
     viewBox: { ...currentViewBox }
   };
@@ -591,8 +595,11 @@ async function applyProjectState(state) {
   if (!state.sizes || Object.entries(sizeLimits).some(([id, [min, max]]) => {
     const size = Number(state.sizes[id]);
     return !Number.isFinite(size) || size < min || size > max;
-  })) {
-    throw new Error("Proje dosyasındaki yazı veya şekil boyutları geçersiz.");
+  }) || (state.sizes["boundary-width"] !== undefined
+    && (!Number.isFinite(Number(state.sizes["boundary-width"]))
+      || Number(state.sizes["boundary-width"]) < 0.25
+      || Number(state.sizes["boundary-width"]) > 2.5))) {
+    throw new Error("Proje dosyasındaki boyut veya sınır kalınlığı ayarı geçersiz.");
   }
 
   const viewBox = state.viewBox;
@@ -628,6 +635,10 @@ async function applyProjectState(state) {
   Object.entries(sizeLimits).forEach(([id]) => {
     document.getElementById(id).value = state.sizes[id];
   });
+  if (state.sizes["boundary-width"] !== undefined) {
+    boundaryWidthInput.value = state.sizes["boundary-width"];
+  }
+  updateBoundaryWidthOutput();
   ["x", "y", "w", "h"].forEach(key => { currentViewBox[key] = viewBox[key]; });
 
   for (const [id, control] of layerControls) {
@@ -868,6 +879,16 @@ toggleSelectedNamesSwitch.onchange = () => {
 
 allNameSizeInput.oninput = updateStyles;
 selNameSizeInput.oninput = updateStyles;
+function updateBoundaryWidthOutput() {
+  boundaryWidthOutput.value = Number(boundaryWidthInput.value).toLocaleString("tr-TR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+boundaryWidthInput.oninput = () => {
+  updateBoundaryWidthOutput();
+  updateStyles();
+};
 document.getElementById("search-input").oninput = (e) => {
   const q = MapTools.trKey(e.target.value);
   provinceMap.forEach((entry, key) => { entry.button.style.display = key.includes(q) ? "flex" : "none"; });

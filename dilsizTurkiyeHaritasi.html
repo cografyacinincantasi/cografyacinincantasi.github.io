@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Türkiye Haritası Boyama ve İşaretleme</title>
   <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="stylesheet" href="assets/css/map-base.css?v=space-pan-cursor-1">
+  <link rel="stylesheet" href="assets/css/map-base.css?v=boundary-width-control-1">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -215,6 +215,13 @@
             </label>
           </div>
         </div>
+        <div class="line-width-control">
+          <label for="boundary-width">Sınır çizgisi kalınlığı</label>
+          <div class="line-width-control-input">
+            <input id="boundary-width" type="range" min="0.25" max="2.50" step="0.05" value="0.85" disabled>
+            <output id="boundary-width-value" for="boundary-width">0,85</output>
+          </div>
+        </div>
 
         <div class="switch-row">
           <label class="switch-label" for="toggle-hydrology">Akarsu & Göller</label>
@@ -332,6 +339,6 @@
   <!-- Ortak ve Sayfaya Özel Modüller -->
   <script src="assets/js/color-picker.js"></script>
   <script src="assets/js/map-tools.js?v=space-pan-keys-1"></script>
-  <script src="assets/js/turkiye-map.js?v=viewport-exports-1"></script>
+  <script src="assets/js/turkiye-map.js?v=boundary-width-control-1"></script>
 </body>
 </html>
