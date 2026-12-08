@@ -58,79 +58,7 @@
     <!-- 2. ORTA KISIM: Kontrol Panelleri -->
     <section class="control-grid">
       
-      <!-- 1. Kart: Metin / Etiket Ayarları Paneli -->
-      <div class="card">
-        <h2 class="card-title">Metin & Romen Rakamı Ekle</h2>
-        
-        <div class="switch-row">
-          <span class="switch-label">Metin Ayarları</span>
-          <div class="row-controls">
-            <input id="label-size" type="number" class="mini-number" value="14" min="6" max="40" title="Yazı Boyutu (Punto)">
-            <button type="button" class="swatch-btn mini-swatch" data-color-target="label">
-              <span class="swatch-preview" id="preview-label" style="background: #d22828;"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="roman-container">
-          <button class="quick-roman">I</button>
-          <button class="quick-roman">II</button>
-          <button class="quick-roman">III</button>
-          <button class="quick-roman">IV</button>
-          <button class="quick-roman">V</button>
-        </div>
-        
-        <div class="roman-container">
-          <button class="quick-roman">1</button>
-          <button class="quick-roman">2</button>
-          <button class="quick-roman">3</button>
-          <button class="quick-roman">4</button>
-          <button class="quick-roman">5</button>
-        </div>
-
-        <div class="roman-container">
-          <button class="quick-roman">A</button>
-          <button class="quick-roman">B</button>
-          <button class="quick-roman">C</button>
-          <button class="quick-roman">D</button>
-          <button class="quick-roman">E</button>
-        </div>
-
-        <div style="display: flex; gap: 8px;">
-          <input id="label-input" type="text" placeholder="I, A, 1">
-          <button id="add-label-btn" class="btn btn-primary" style="white-space: nowrap;">Ekle</button>
-        </div>
-      </div>
-
-      <!-- 2. Kart: Şekil / Nokta İşaretleme Paneli -->
-      <div class="card">
-        <h2 class="card-title">Şekil & İşaret Ekle</h2>
-        
-        <div class="switch-row">
-          <span class="switch-label">Şekil Ayarları</span>
-          <div class="row-controls">
-            <input id="shape-size" type="number" class="mini-number" value="14" min="4" max="80" title="Şekil Boyutu">
-            <button type="button" class="swatch-btn mini-swatch" data-color-target="shape">
-              <span class="swatch-preview" id="preview-shape" style="background: #d22828;"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <button id="add-dot-btn" class="btn">● Dolu Daire</button>
-          <button id="add-triangle-btn" class="btn">▲ Üçgen</button>
-          <button id="add-square-btn" class="btn">■ Kare</button>
-          <button id="add-pentagon-btn" class="btn">⬟ Beşgen</button>
-          <button id="add-ellipse-btn" class="btn">⬬ Yatay Elips</button>
-          <button id="add-star-btn" class="btn">★ Yıldız</button>
-          <button id="add-hollow-circle-btn" class="btn">○ Boş Daire</button>
-          <button id="add-pin-btn" class="btn">📍 Konum Pini</button>
-          <button id="add-earthquake-btn" class="btn">◎ Deprem Alanı</button>
-          <button id="add-heritage-btn" class="btn">🏛 Tarihi / UNESCO Alanı</button>
-        </div>
-      </div>
-
-      <!-- 3. Kart: Harita & İl Ayarları + Açılır İl Listesi -->
+      <!-- 1. Kart: Harita & İl Ayarları + Açılır İl Listesi -->
       <div class="card">
         <h2 class="card-title">Harita & İl Ayarları</h2>
         
@@ -195,6 +123,78 @@
               <div id="province-list" class="entity-list" style="max-height: 155px; overflow-y: auto;"></div>
             </div>
           </details>
+        </div>
+      </div>
+
+      <!-- 2. Kart: Şekil / Nokta İşaretleme Paneli -->
+      <div class="card">
+        <h2 class="card-title">Şekil & İşaret Ekle</h2>
+
+        <div class="switch-row">
+          <span class="switch-label">Şekil Ayarları</span>
+          <div class="row-controls">
+            <input id="shape-size" type="number" class="mini-number" value="14" min="4" max="80" title="Şekil Boyutu">
+            <button type="button" class="swatch-btn mini-swatch" data-color-target="shape">
+              <span class="swatch-preview" id="preview-shape" style="background: #d22828;"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <button id="add-dot-btn" class="btn">● Dolu Daire</button>
+          <button id="add-triangle-btn" class="btn">▲ Üçgen</button>
+          <button id="add-square-btn" class="btn">■ Kare</button>
+          <button id="add-pentagon-btn" class="btn">⬟ Beşgen</button>
+          <button id="add-ellipse-btn" class="btn">⬬ Yatay Elips</button>
+          <button id="add-star-btn" class="btn">★ Yıldız</button>
+          <button id="add-hollow-circle-btn" class="btn">○ Boş Daire</button>
+          <button id="add-pin-btn" class="btn">📍 Konum Pini</button>
+          <button id="add-earthquake-btn" class="btn">◎ Deprem Alanı</button>
+          <button id="add-heritage-btn" class="btn">🏛 Tarihi / UNESCO Alanı</button>
+        </div>
+      </div>
+
+      <!-- 3. Kart: Metin / Etiket Ayarları Paneli -->
+      <div class="card">
+        <h2 class="card-title">Metin & Romen Rakamı Ekle</h2>
+
+        <div class="switch-row">
+          <span class="switch-label">Metin Ayarları</span>
+          <div class="row-controls">
+            <input id="label-size" type="number" class="mini-number" value="14" min="6" max="40" title="Yazı Boyutu (Punto)">
+            <button type="button" class="swatch-btn mini-swatch" data-color-target="label">
+              <span class="swatch-preview" id="preview-label" style="background: #d22828;"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="roman-container">
+          <button class="quick-roman">I</button>
+          <button class="quick-roman">II</button>
+          <button class="quick-roman">III</button>
+          <button class="quick-roman">IV</button>
+          <button class="quick-roman">V</button>
+        </div>
+
+        <div class="roman-container">
+          <button class="quick-roman">1</button>
+          <button class="quick-roman">2</button>
+          <button class="quick-roman">3</button>
+          <button class="quick-roman">4</button>
+          <button class="quick-roman">5</button>
+        </div>
+
+        <div class="roman-container">
+          <button class="quick-roman">A</button>
+          <button class="quick-roman">B</button>
+          <button class="quick-roman">C</button>
+          <button class="quick-roman">D</button>
+          <button class="quick-roman">E</button>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <input id="label-input" type="text" placeholder="I, A, 1">
+          <button id="add-label-btn" class="btn btn-primary" style="white-space: nowrap;">Ekle</button>
         </div>
       </div>
       
@@ -313,49 +313,6 @@
           <button id="download-svg" class="btn btn-download-svg" style="padding: 10px 20px;">SVG (Vektör) İndir</button>
           <button id="download-jpeg" class="btn btn-download-jpg" style="padding: 10px 20px;">JPG İndir</button>
           <button id="download-png" class="btn btn-download-png" style="padding: 10px 20px;">PNG İndir</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- KULLANIM REHBERİ ALANI -->
-    <section class="guide-section">
-      <h2 class="guide-title">📌 Kullanım Rehberi ve İpuçları</h2>
-      <div class="guide-grid">
-        <div class="guide-block">
-          <h3>1. Metin & Romen Rakamı Ekle</h3>
-          <ul>
-            <li>İstediğiniz metni, harfi veya Romen rakamını yazıp <strong>Ekle</strong> butonuna basın.</li>
-            <li>Eklenen metin haritanın altındaki boş alanda belirir; fareyle tutup istediğiniz ile veya bölgeye sürükleyebilirsiniz.</li>
-            <li>Renk kutusuna tıklayarak açılan pencereden RGB, HEX veya Renksiz seçeneğini belirleyebilirsiniz.</li>
-            <li>Ekrandan kaldırmak istediğiniz metnin üzerine <strong>çift tıklamanız</strong> yeterlidir.</li>
-          </ul>
-        </div>
-        <div class="guide-block">
-          <h3>2. Şekil & İşaret Ekle</h3>
-          <ul>
-            <li>Daire, üçgen, kare, beşgen, elips, yıldız, boş daire, konum pini, deprem halkası veya tarihi yer simgesi ekleyebilirsiniz.</li>
-            <li>Tüm şekiller fareyle harita üzerinde istenen noktaya veya merkeze kolayca sürüklenebilir.</li>
-            <li>Şekil rengi kutusundan dolgu rengini veya şeffaf (renksiz) dolguyu seçebilirsiniz.</li>
-            <li>Yanlış eklenen veya fazla olan şekilleri silmek için üzerine <strong>çift tıklayın</strong>.</li>
-          </ul>
-        </div>
-        <div class="guide-block">
-          <h3>3. Fiziki & Beşeri Katmanlar</h3>
-          <ul>
-            <li><strong>Coğrafi Bölgeler:</strong> 7 coğrafi bölge sınırlarını kalın çizgilerle gösterir; bölge renklendirmesi için kullanabilirsiniz.</li>
-            <li><strong>Akarsu, Fay & Dağlar:</strong> Başlıca akarsular, göller, aktif fay hatları (KAF, DAF, BAF) ve sıradağları açıp renklendirebilirsiniz.</li>
-            <li><strong>Denizler & Koordinatlar:</strong> Çevre denizleri ve 36°–42° K, 26°–45° D koordinat ağını tek anahtarla ekleyebilirsiniz.</li>
-          </ul>
-        </div>
-        <div class="guide-block">
-          <h3>4. İl Seçimi & İndirme</h3>
-          <ul>
-            <li>İlleri doğrudan harita üzerinden veya <strong>İl Listesi</strong> arama kutusundan seçip renklendirebilirsiniz.</li>
-            <li><strong>SVG (Vektör):</strong> Adobe Illustrator / InDesign'da katman katman düzenlemek için vektörel indirir.</li>
-            <li><strong>PNG / JPEG:</strong> Sunumlar ve sınav kağıtları için yüksek çözünürlüklü (20 cm - 600 DPI) görsel çıktısı verir.</li>
-            <li><strong>Haritayı Kaydet:</strong> Çalışmanız bu tarayıcıya otomatik kaydedilir. Bu düğmeyle JSON yedeği indirebilir, <strong>Harita Dosyasını Aç</strong> ile bu dosyayı daha sonra geri yükleyebilirsiniz. Başka bir tarayıcıda veya cihazda kullanmak için JSON dosyasını taşıyın.</li>
-            <li><strong>Ekrandaki Haritayı Sıfırla:</strong> Haritayı ilk açılış görünümüne döndürür ve bu tarayıcıdaki otomatik kaydı siler.</li>
-          </ul>
         </div>
       </div>
     </section>

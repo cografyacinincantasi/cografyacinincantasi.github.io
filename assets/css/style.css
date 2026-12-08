@@ -267,6 +267,23 @@
   line-height: 1.45;
 }
 
+.guide-differences {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.guide-differences h3 {
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+.guide-differences p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
 /* Alt Bilgi (Footer) */
 .site-footer {
   margin-top: 48px;
