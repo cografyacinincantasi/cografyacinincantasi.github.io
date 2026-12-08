@@ -22,12 +22,14 @@ Ders sunumları, çalışma yaprakları, sınav soruları ve dizgi süreçleri i
 
 * **Adobe Tarzı Renk Seçici:** RGB, HEX ve şeffaf (renksiz) dolgu seçenekleriyle harita zemini, sınırlar, katmanlar ve etiketler için tam renk kontrolü.
 * **Metin & Şekil Ekleme:** Özelleştirilebilir punto ve renkte metin, Romen rakamı (I–V), harf/rakam ve geometrik işaretler (dolu/boş daire, üçgen, kare, beşgen, elips, yıldız, konum pini, deprem halkası ve tarihi yer simgesi) ekleyip harita üzerinde sürükleyebilme; çift tıklamayla hızlı silme.
-* **Haritayı Kaydet, Aç & Sıfırla:** Harita çalışması aynı tarayıcıda otomatik kaydedilir. **Haritayı Kaydet** düğmesi çalışmanın JSON yedeğini indirir; **Harita Dosyasını Aç** düğmesi bu dosyayı daha sonra geri yükler. **Ekrandaki Haritayı Sıfırla** otomatik kaydı siler ve haritayı ilk açılış görünümüne döndürür. Otomatik kayıt başka tarayıcıya/cihaza aktarılmaz; cihazlar arasında devam etmek için JSON dosyasını kullanın. Üyelik gerekmez.
+* **Haritayı Aç & Sıfırla:** Harita çalışması aynı tarayıcıda otomatik kaydedilir. **SVG İndir** düğmesi harita çizimini ve proje ayarlarını içeren tek bir dosya indirir; bu dosya hem vektörel düzenleme hem de çalışmaya daha sonra devam etmek için kullanılabilir. **SVG Harita Dosyasını Aç** ile projeyi geri yükleyin. Önceki JSON yedekleri de açılabilir. **Ekrandaki Haritayı Sıfırla** otomatik kaydı siler ve haritayı ilk açılış görünümüne döndürür. Otomatik kayıt başka tarayıcıya/cihaza aktarılmaz; cihazlar arasında devam etmek için SVG dosyasını kullanın. Üyelik gerekmez.
 * **Baskıya & Dizgiye Hazır Çıktı:**
   * **SVG (Vektör):** Adobe Illustrator ve InDesign gibi programlarda katmanlı düzenleme için temiz vektör çıktısı.
   * **PNG / JPEG:** Sınav kağıtları ve sunumlar için 20 cm genişlikte 600 DPI yüksek çözünürlüklü görsel çıktısı.
 
 ## Harita Verileri
+
+* **Türkiye aktif fay hatları:** GEM Global Active Faults Database'den Türkiye harita alanına kırpılmıştır. Çizgi kalınlıkları veri setindeki tahmini net kayma hızına göre görsel olarak kademelendirilir; bu, tek başına deprem tehlikesi veya fayın bilimsel önem derecesi değildir. Kaynak: [GEMScienceTools/gem-global-active-faults](https://github.com/GEMScienceTools/gem-global-active-faults); lisans: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Bu veri türevi aynı lisans koşullarıyla paylaşılır.
 
 Harita geometrileri ve akarsu-göl katmanları `assets/data/` altında tutulur; harita ekranlarının çalışması için harici GeoJSON servislerine bağlantı gerekmez.
 

@@ -267,7 +267,7 @@ function loadFaultsData() {
     p.setAttribute("d", d);
     p.setAttribute("fill", "none");
     p.setAttribute("stroke", colorState.fault);
-    p.setAttribute("stroke-width", "1.4");
+    p.setAttribute("stroke-width", "2");
     p.setAttribute("stroke-dasharray", "4 2.5");
     p.setAttribute("class", "fault-line");
     faultsGroup.appendChild(p);
@@ -752,13 +752,24 @@ async function initMap() {
     applyViewBox();
     document.getElementById("loading").classList.add("hidden");
     updateStyles();
-    MapTools.bindProjectPersistence({
+    const projectPersistence = MapTools.bindProjectPersistence({
       mapType: "dunya",
       getState: getProjectState,
       applyState: applyProjectState,
       getLabelGroup: () => labelGroup,
       getSvg: () => svgElement,
       getCurrentVB: () => currentViewBox
+    });
+    MapTools.bindExports({
+      filePrefix: "dunya-haritasi",
+      getSvg: () => svgElement,
+      getExportViewBox: () => ({
+        x: showGrid ? -55 : -10,
+        y: showGrid ? -22 : -10,
+        w: showGrid ? 1070 : 1020,
+        h: showGrid ? 540 : 520
+      }),
+      projectPersistence
     });
   } catch (e) {
     console.error("Dünya haritası yüklenemedi:", e);
@@ -780,17 +791,6 @@ MapTools.bindAnnotations({
     y: initialViewBox.y + initialViewBox.h * 0.94
   })
 });
-MapTools.bindExports({
-  filePrefix: "dunya-haritasi",
-  getSvg: () => svgElement,
-  getExportViewBox: () => ({
-    x: showGrid ? -55 : -10,
-    y: showGrid ? -22 : -10,
-    w: showGrid ? 1070 : 1020,
-    h: showGrid ? 540 : 520
-  })
-});
-
 // Switch Olayları
 toggleBoundarySwitch.onchange = () => { showBoundaries = toggleBoundarySwitch.checked; updateStyles(); };
 toggleSmallIslandsSwitch.onchange = () => { showSmallIslands = toggleSmallIslandsSwitch.checked; updateStyles(); };

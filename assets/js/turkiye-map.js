@@ -227,32 +227,37 @@ async function loadHydrologyData() {
   }
 }
 
-function loadFaultsData() {
+async function loadFaultsData() {
   if (faultsLoaded || !faultsGroup) return;
-  faultsLoaded = true;
-  const faults = [
-    [[26.3, 40.3], [27.3, 40.7], [28.8, 40.8], [30.4, 40.7], [31.5, 40.8], [33.2, 41.0], [35.0, 41.1], [36.8, 40.7], [38.5, 40.2], [40.2, 39.7], [41.5, 39.2]],
-    [[36.1, 36.2], [36.7, 37.1], [37.6, 37.8], [38.8, 38.4], [40.1, 38.9], [41.5, 39.2]],
-    [[27.0, 38.4], [28.2, 38.3], [29.4, 38.1]],
-    [[27.2, 37.8], [28.5, 37.9], [29.8, 37.8]],
-    [[26.9, 39.1], [28.0, 39.2], [29.1, 39.0]]
-  ];
-  faults.forEach(line => {
-    let d = "";
-    line.forEach((c, i) => {
-      const x = lonToX(c[0]), y = latToY(c[1]);
-      d += i === 0 ? `M ${x.toFixed(1)} ${y.toFixed(1)}` : ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
+  try {
+    const response = await fetch("assets/data/turkiye-faylar.geojson");
+    if (!response.ok) throw new Error("Türkiye fay verileri yüklenemedi.");
+    const data = await response.json();
+
+    data.features.filter(feature => feature.geometry).forEach(feature => {
+      const d = geoJsonToSvgPath(feature.geometry);
+      if (!d) return;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const slipRate = Number.parseFloat(String(feature.properties?.net_slip_rate || "").replace(/^\s*\(/, ""));
+      const strokeWidth = Number.isFinite(slipRate)
+        ? slipRate >= 5 ? 2 : slipRate >= 1 ? 1.3 : 0.8
+        : 1.2;
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", colorState.fault);
+      path.setAttribute("stroke-width", String(strokeWidth));
+      path.setAttribute("stroke-dasharray", "5 3");
+      path.setAttribute("class", "fault-line");
+      faultsGroup.appendChild(path);
     });
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", d);
-    p.setAttribute("fill", "none");
-    p.setAttribute("stroke", colorState.fault);
-    p.setAttribute("stroke-width", "1.6");
-    p.setAttribute("stroke-dasharray", "5 3");
-    p.setAttribute("class", "fault-line");
-    faultsGroup.appendChild(p);
-  });
-  updateStyles();
+    faultsLoaded = true;
+    updateStyles();
+  } catch (error) {
+    console.error("Türkiye fay verileri yüklenemedi:", error);
+    toggleFaultsSwitch.checked = false;
+    showFaults = false;
+    faultsGroup.style.display = "none";
+  }
 }
 
 function loadMountainsData() {
@@ -675,6 +680,7 @@ async function initMap() {
 
     faultsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
     faultsGroup.setAttribute("class", "faults-layer");
+    faultsGroup.setAttribute("clip-path", "url(#turkey-land-clip)");
     faultsGroup.style.display = "none";
     svg.appendChild(faultsGroup);
 
@@ -766,13 +772,24 @@ async function initMap() {
     applyViewBox();
     document.getElementById("loading").classList.add("hidden");
     updateStyles();
-    MapTools.bindProjectPersistence({
+    const projectPersistence = MapTools.bindProjectPersistence({
       mapType: "turkiye",
       getState: getProjectState,
       applyState: applyProjectState,
       getLabelGroup: () => labelGroup,
       getSvg: () => svgElement,
       getCurrentVB: () => currentViewBox
+    });
+    MapTools.bindExports({
+      filePrefix: "turkiye-haritasi",
+      getSvg: () => svgElement,
+      getExportViewBox: () => ({
+        x: showGrid ? -45 : -35,
+        y: showGrid ? -38 : -25,
+        w: showGrid ? 1080 : 1055,
+        h: showGrid ? 535 : (showNeighbors ? 515 : 470)
+      }),
+      projectPersistence
     });
   } catch (e) {
     console.error("Türkiye haritası yüklenemedi:", e);
@@ -794,17 +811,6 @@ MapTools.bindAnnotations({
     y: initialViewBox.y + initialViewBox.h * 0.94
   })
 });
-MapTools.bindExports({
-  filePrefix: "turkiye-haritasi",
-  getSvg: () => svgElement,
-  getExportViewBox: () => ({
-    x: showGrid ? -45 : -35,
-    y: showGrid ? -38 : -25,
-    w: showGrid ? 1080 : 1055,
-    h: showGrid ? 535 : (showNeighbors ? 515 : 470)
-  })
-});
-
 // Switch Olayları
 toggleBoundarySwitch.onchange = () => { showBoundaries = toggleBoundarySwitch.checked; updateStyles(); };
 toggleHydrologySwitch.onchange = async () => {

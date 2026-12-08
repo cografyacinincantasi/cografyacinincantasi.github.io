@@ -298,22 +298,14 @@
 
     <!-- 3. İNDİRME KONTROLLERİ -->
     <section class="export-bar">
-      <div class="project-controls">
-        <button id="save-project" type="button" class="btn btn-primary">Haritayı Kaydet</button>
-        <button id="open-project" type="button" class="btn btn-primary">Harita Dosyasını Aç</button>
+      <div class="project-controls export-controls">
+        <button id="open-project" type="button" class="btn btn-primary">SVG Harita Dosyasını Aç</button>
         <button id="reset-map" type="button" class="btn btn-reset">Ekrandaki Haritayı Sıfırla</button>
-        <input id="project-file" type="file" accept=".json,application/json" hidden>
+        <button id="download-svg" type="button" class="btn btn-download-svg">SVG İndir</button>
+        <button id="download-png" type="button" class="btn btn-download-png">PNG İndir</button>
+        <button id="download-jpeg" type="button" class="btn btn-download-jpg">JPG İndir</button>
+        <input id="project-file" type="file" accept=".svg,image/svg+xml,.json,application/json" hidden>
         <span id="project-save-status" class="project-save-status" role="status" aria-live="polite"></span>
-      </div>
-      <div class="export-panel">
-        <div class="export-intro" style="font-size: 12px; color: #64748b; font-weight: 500;">
-          Yüksek çözünürlüklü baskı ve vektör formatlarında doğrudan indirebilirsiniz.
-        </div>
-        <div class="export-downloads">
-          <button id="download-svg" class="btn btn-download-svg" style="padding: 10px 20px;">SVG (Vektör) İndir</button>
-          <button id="download-jpeg" class="btn btn-download-jpg" style="padding: 10px 20px;">JPG İndir</button>
-          <button id="download-png" class="btn btn-download-png" style="padding: 10px 20px;">PNG İndir</button>
-        </div>
       </div>
     </section>
 
@@ -337,7 +329,7 @@
 
   <!-- Ortak ve Sayfaya Özel Modüller -->
   <script src="assets/js/color-picker.js"></script>
-  <script src="assets/js/map-tools.js"></script>
-  <script src="assets/js/turkiye-map.js"></script>
+  <script src="assets/js/map-tools.js?v=pin-cleanup-2"></script>
+  <script src="assets/js/turkiye-map.js?v=turkiye-faults-2"></script>
 </body>
 </html>

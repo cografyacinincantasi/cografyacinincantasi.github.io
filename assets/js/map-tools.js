@@ -6,6 +6,7 @@ window.MapTools = (function () {
     "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "points", "d"
   ]);
   const annotationElements = new Set(["circle", "ellipse", "g", "path", "polygon", "rect", "text"]);
+  const projectMetadataId = "cografyacinin-cantasi-project";
 
   function trKey(str) {
     return String(str || "").toLocaleLowerCase("tr-TR").trim();
@@ -63,10 +64,16 @@ window.MapTools = (function () {
     if (!Array.isArray(annotation.children) || annotation.children.length > 20 || annotation.text !== undefined) {
       throw new Error("Proje dosyasında geçersiz şekil işareti var.");
     }
+    const children = annotation.children.map(child => validateAnnotation(child, depth + 1, count));
+    const isLegacyPin = annotation.tag === "g"
+      && typeof attributes.transform === "string"
+      && children.some(child => child.tag === "path" && /^M 0 -?[\d.]+ C /.test(child.attributes.d || ""));
     return {
       tag: annotation.tag,
       attributes,
-      children: annotation.children.map(child => validateAnnotation(child, depth + 1, count))
+      children: isLegacyPin
+        ? children.filter(child => !(child.tag === "circle" && child.attributes.fill?.toLowerCase() === "#ffffff"))
+        : children
     };
   }
 
@@ -95,8 +102,33 @@ window.MapTools = (function () {
     });
   }
 
+  function parseProjectFile(file, content) {
+    const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+    if (!isSvg) return JSON.parse(content);
+    if (/<!DOCTYPE|<!ENTITY/i.test(content)) {
+      throw new Error("SVG dosyasında desteklenmeyen XML bildirimi var.");
+    }
+
+    const parsedDocument = new DOMParser().parseFromString(content, "image/svg+xml");
+    const root = parsedDocument.documentElement;
+    if (parsedDocument.getElementsByTagName("parsererror").length
+      || !root
+      || root.localName !== "svg"
+      || root.namespaceURI !== "http://www.w3.org/2000/svg") {
+      throw new Error("Geçerli bir SVG dosyası seçin.");
+    }
+
+    const metadata = Array.from(parsedDocument.getElementsByTagNameNS(
+      "http://www.w3.org/2000/svg",
+      "metadata"
+    )).find(node => node.getAttribute("id") === projectMetadataId);
+    if (!metadata) {
+      throw new Error("Bu SVG dosyasında harita projesi bilgisi bulunamadı. Haritayı uygulamadaki SVG indirme düğmesiyle kaydedin.");
+    }
+    return JSON.parse(metadata.textContent);
+  }
+
   function bindProjectPersistence({ mapType, getState, applyState, getLabelGroup, getSvg, getCurrentVB }) {
-    const saveButton = document.getElementById("save-project");
     const openButton = document.getElementById("open-project");
     const resetButton = document.getElementById("reset-map");
     const fileInput = document.getElementById("project-file");
@@ -127,9 +159,11 @@ window.MapTools = (function () {
       try {
         localStorage.setItem(storageKey, JSON.stringify(makeProject()));
         setStatus("Otomatik kaydedildi (bu tarayıcıda)");
+        return true;
       } catch (error) {
         console.error("Harita otomatik kaydedilemedi:", error);
         setStatus("Otomatik kayıt yapılamadı; projeyi dosya olarak kaydedin.");
+        return false;
       }
     }
 
@@ -165,22 +199,12 @@ window.MapTools = (function () {
       } finally {
         isRestoring = false;
       }
-      saveToBrowser();
-      setStatus("Proje açıldı ve bu tarayıcıya kaydedildi");
+      if (saveToBrowser()) {
+        setStatus("Proje açıldı ve bu tarayıcıya kaydedildi");
+      } else {
+        setStatus("Proje açıldı; otomatik kayıt yapılamadı.");
+      }
     }
-
-    saveButton.onclick = () => {
-      const project = makeProject();
-      const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${mapType}-harita-projesi.json`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      saveToBrowser();
-      setStatus("Proje dosyası indirildi; tarayıcıya kaydedildi");
-    };
 
     openButton.onclick = () => fileInput.click();
     resetButton.onclick = () => {
@@ -200,13 +224,16 @@ window.MapTools = (function () {
       const file = fileInput.files && fileInput.files[0];
       fileInput.value = "";
       if (!file) return;
-      if (file.size > 2 * 1024 * 1024) {
-        setStatus("Proje dosyası 2 MB sınırını aşıyor.");
-        alert("Proje dosyası çok büyük. En fazla 2 MB boyutunda bir dosya seçin.");
+      const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+      const maxFileSize = isSvg ? 50 * 1024 * 1024 : 2 * 1024 * 1024;
+      if (file.size > maxFileSize) {
+        const sizeLimit = isSvg ? "50 MB" : "2 MB";
+        setStatus(`Proje dosyası ${sizeLimit} sınırını aşıyor.`);
+        alert(`Proje dosyası çok büyük. En fazla ${sizeLimit} boyutunda bir dosya seçin.`);
         return;
       }
       try {
-        await loadProject(JSON.parse(await file.text()));
+        await loadProject(parseProjectFile(file, await file.text()));
       } catch (error) {
         console.error("Harita projesi açılamadı:", error);
         setStatus(error.message || "Proje dosyası açılamadı.");
@@ -247,6 +274,8 @@ window.MapTools = (function () {
     } else if (status && !status.textContent) {
       setStatus("Otomatik kayıt açık (bu tarayıcıda)");
     }
+
+    return { getProject: makeProject };
   }
 
   function initGitHubVersion(defaultFallback = "v1.0 • Güncel Sürüm") {
@@ -486,15 +515,6 @@ window.MapTools = (function () {
         pin.setAttribute("stroke", markerColor);
         pin.setAttribute("stroke-width", Math.max(1, size * 0.08).toFixed(2));
         shapeNode.appendChild(pin);
-
-        const pinCenter = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        pinCenter.setAttribute("cx", "0");
-        pinCenter.setAttribute("cy", (-size * 0.48).toFixed(2));
-        pinCenter.setAttribute("r", (size * 0.23).toFixed(2));
-        pinCenter.setAttribute("fill", "#ffffff");
-        pinCenter.setAttribute("stroke", markerColor);
-        pinCenter.setAttribute("stroke-width", Math.max(1, size * 0.06).toFixed(2));
-        shapeNode.appendChild(pinCenter);
       } else if (type === "heritage") {
         shapeNode = document.createElementNS("http://www.w3.org/2000/svg", "g");
         shapeNode.setAttribute("transform", `translate(${cx}, ${cy})`);
@@ -663,13 +683,13 @@ window.MapTools = (function () {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function bindExports({ filePrefix, getSvg, getExportViewBox }) {
+  function bindExports({ filePrefix, getSvg, getExportViewBox, projectPersistence }) {
     const widthCm = 20;
     const dpi = 600;
 
-    document.getElementById("download-svg").onclick = () => {
+    function downloadSvg(fileName) {
       const svgElement = getSvg();
-      if (!svgElement) return;
+      if (!svgElement) return false;
 
       const cloneSvg = svgElement.cloneNode(true);
 
@@ -687,9 +707,19 @@ window.MapTools = (function () {
       cloneSvg.setAttribute("height", `${(widthCm * vb.h / vb.w).toFixed(4)}cm`);
       cloneSvg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
 
+      const metadata = document.createElementNS("http://www.w3.org/2000/svg", "metadata");
+      metadata.setAttribute("id", projectMetadataId);
+      metadata.textContent = JSON.stringify(projectPersistence.getProject());
+      cloneSvg.insertBefore(metadata, cloneSvg.firstChild);
+
       const svgString = new XMLSerializer().serializeToString(cloneSvg);
       const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
-      downloadBlob(svgBlob, `${filePrefix}-vektor.svg`);
+      downloadBlob(svgBlob, fileName);
+      return true;
+    }
+
+    document.getElementById("download-svg").onclick = () => {
+      downloadSvg(`${filePrefix}-vektor.svg`);
     };
 
     async function exportImage(format) {
