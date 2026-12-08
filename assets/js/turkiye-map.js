@@ -783,6 +783,7 @@ async function initMap() {
     MapTools.bindExports({
       filePrefix: "turkiye-haritasi",
       getSvg: () => svgElement,
+      getCurrentViewBox: () => currentViewBox,
       getExportViewBox: () => ({
         x: showGrid ? -45 : -35,
         y: showGrid ? -38 : -25,

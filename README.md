@@ -26,6 +26,7 @@ Ders sunumları, çalışma yaprakları, sınav soruları ve dizgi süreçleri i
 * **Baskıya & Dizgiye Hazır Çıktı:**
   * **SVG (Vektör):** Adobe Illustrator ve InDesign gibi programlarda katmanlı düzenleme için temiz vektör çıktısı.
   * **PNG / JPEG:** Sınav kağıtları ve sunumlar için 20 cm genişlikte 600 DPI yüksek çözünürlüklü görsel çıktısı.
+* **Yakınlaştırma ve Alan İndirme:** Fare tekerleğiyle imlecin olduğu noktaya yakınlaştırın, Space tuşunu basılı tutup sürükleyerek haritayı kaydırın. **Yalnızca görünen alanı indir** seçeneği SVG, PNG ve JPEG çıktısını o anki görünüme göre kırpar.
 
 ## Harita Verileri
 

@@ -300,28 +300,44 @@ window.MapTools = (function () {
   }
 
   function bindZoomControls(getSvg, getCurrentVB, getInitialVB, applyVB) {
+    const mapFrame = document.getElementById("map-frame");
+    let spacePressed = false;
+    let panState = null;
+    let suppressMapClick = false;
+
+    function screenToViewBoxPoint(clientX, clientY, inverseMatrix = null) {
+      const svg = getSvg();
+      const matrix = inverseMatrix || svg?.getScreenCTM()?.inverse();
+      if (!svg || !matrix) return null;
+      const point = svg.createSVGPoint();
+      point.x = clientX;
+      point.y = clientY;
+      return point.matrixTransform(matrix);
+    }
+
+    function zoomAt(anchorX, anchorY, factor) {
+      const vb = getCurrentVB();
+      const initialVB = getInitialVB();
+      const width = Math.max(initialVB.w / 20, Math.min(initialVB.w * 4, vb.w * factor));
+      const appliedFactor = width / vb.w;
+      const height = vb.h * appliedFactor;
+      const offsetX = (anchorX - vb.x) / vb.w;
+      const offsetY = (anchorY - vb.y) / vb.h;
+      vb.x = anchorX - offsetX * width;
+      vb.y = anchorY - offsetY * height;
+      vb.w = width;
+      vb.h = height;
+      applyVB();
+    }
+
     document.getElementById("zoom-in").onclick = () => {
       const vb = getCurrentVB();
-      const factor = 0.8;
-      const nw = vb.w * factor;
-      const nh = vb.h * factor;
-      vb.x += (vb.w - nw) / 2;
-      vb.y += (vb.h - nh) / 2;
-      vb.w = nw;
-      vb.h = nh;
-      applyVB();
+      zoomAt(vb.x + vb.w / 2, vb.y + vb.h / 2, 0.8);
     };
 
     document.getElementById("zoom-out").onclick = () => {
       const vb = getCurrentVB();
-      const factor = 1.25;
-      const nw = vb.w * factor;
-      const nh = vb.h * factor;
-      vb.x += (vb.w - nw) / 2;
-      vb.y += (vb.h - nh) / 2;
-      vb.w = nw;
-      vb.h = nh;
-      applyVB();
+      zoomAt(vb.x + vb.w / 2, vb.y + vb.h / 2, 1.25);
     };
 
     document.getElementById("zoom-reset").onclick = () => {
@@ -333,6 +349,91 @@ window.MapTools = (function () {
       vb.h = initVB.h;
       applyVB();
     };
+
+    mapFrame.addEventListener("wheel", event => {
+      if (event.ctrlKey || event.metaKey || event.target.closest(".zoom-controls")) return;
+      const point = screenToViewBoxPoint(event.clientX, event.clientY);
+      if (!point) return;
+      event.preventDefault();
+      const delta = Math.max(-120, Math.min(120, event.deltaY));
+      zoomAt(point.x, point.y, Math.exp(delta * 0.0015));
+    }, { passive: false });
+
+    window.addEventListener("keydown", event => {
+      if (event.code !== "Space" || !mapFrame.matches(":hover")) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      spacePressed = true;
+      mapFrame.classList.add("is-space-panning");
+    }, true);
+
+    function stopPanning() {
+      spacePressed = false;
+      mapFrame.classList.remove("is-space-panning", "is-panning");
+    }
+    window.addEventListener("keyup", event => {
+      if (event.code === "Space") stopPanning();
+    }, true);
+    window.addEventListener("blur", stopPanning);
+
+    mapFrame.addEventListener("pointerdown", event => {
+      const svg = getSvg();
+      if (!spacePressed || event.button !== 0 || !svg?.contains(event.target)) return;
+      const point = screenToViewBoxPoint(event.clientX, event.clientY);
+      const inverseMatrix = svg.getScreenCTM()?.inverse();
+      if (!point || !inverseMatrix) return;
+
+      const vb = getCurrentVB();
+      panState = {
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        startPoint: point,
+        inverseMatrix,
+        startViewBox: { ...vb }
+      };
+      mapFrame.setPointerCapture(event.pointerId);
+      mapFrame.classList.add("is-panning");
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+
+    mapFrame.addEventListener("pointermove", event => {
+      if (!panState || event.pointerId !== panState.pointerId) return;
+      const point = screenToViewBoxPoint(event.clientX, event.clientY, panState.inverseMatrix);
+      if (!point) return;
+      if (Math.hypot(event.clientX - panState.startClientX, event.clientY - panState.startClientY) > 3) {
+        suppressMapClick = true;
+      }
+
+      const vb = getCurrentVB();
+      vb.x = panState.startViewBox.x - (point.x - panState.startPoint.x);
+      vb.y = panState.startViewBox.y - (point.y - panState.startPoint.y);
+      applyVB();
+      event.preventDefault();
+    });
+
+    function finishPanning(event) {
+      if (!panState || (event && event.pointerId !== panState.pointerId)) return;
+      panState = null;
+      mapFrame.classList.remove("is-panning");
+      window.setTimeout(() => {
+        suppressMapClick = false;
+      }, 0);
+    }
+    mapFrame.addEventListener("pointerup", finishPanning);
+    mapFrame.addEventListener("pointercancel", finishPanning);
+    mapFrame.addEventListener("click", event => {
+      if (!suppressMapClick) return;
+      suppressMapClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    mapFrame.addEventListener("mousedown", event => {
+      if (!spacePressed) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
   }
 
   function makeInteractive(element, getSvg, getCurrentVB) {
@@ -683,9 +784,14 @@ window.MapTools = (function () {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function bindExports({ filePrefix, getSvg, getExportViewBox, projectPersistence }) {
+  function bindExports({ filePrefix, getSvg, getCurrentViewBox, getExportViewBox, projectPersistence }) {
     const widthCm = 20;
     const dpi = 600;
+    const exportCurrentView = document.getElementById("export-current-view");
+
+    function getOutputViewBox() {
+      return exportCurrentView.checked ? getCurrentViewBox() : getExportViewBox();
+    }
 
     function downloadSvg(fileName) {
       const svgElement = getSvg();
@@ -702,7 +808,7 @@ window.MapTools = (function () {
         t.setAttribute("font-weight", "bold");
       });
 
-      const vb = getExportViewBox();
+      const vb = getOutputViewBox();
       cloneSvg.setAttribute("width", `${widthCm}cm`);
       cloneSvg.setAttribute("height", `${(widthCm * vb.h / vb.w).toFixed(4)}cm`);
       cloneSvg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
@@ -739,7 +845,7 @@ window.MapTools = (function () {
       `;
       cloneSvg.insertBefore(styleNode, cloneSvg.firstChild);
 
-      const vb = getExportViewBox();
+      const vb = getOutputViewBox();
       const aspectRatio = vb.h / vb.w;
       const targetHeight = Math.round(targetWidth * aspectRatio);
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Türkiye Haritası Boyama ve İşaretleme</title>
   <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="stylesheet" href="assets/css/map-base.css">
+  <link rel="stylesheet" href="assets/css/map-base.css?v=space-pan-cursor-1">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -48,6 +48,7 @@
         </div>
 
         <div id="svg-container"></div>
+        <div class="map-navigation-hint">Fare tekerleği: imlece göre yakınlaştır · Space + sürükle: kaydır</div>
 
         <div id="loading">
           Harita Yükleniyor...
@@ -304,6 +305,7 @@
         <button id="download-svg" type="button" class="btn btn-download-svg">SVG İndir</button>
         <button id="download-png" type="button" class="btn btn-download-png">PNG İndir</button>
         <button id="download-jpeg" type="button" class="btn btn-download-jpg">JPG İndir</button>
+        <label class="export-scope-option"><input id="export-current-view" type="checkbox"> Yalnızca görünen alanı indir</label>
         <input id="project-file" type="file" accept=".svg,image/svg+xml,.json,application/json" hidden>
         <span id="project-save-status" class="project-save-status" role="status" aria-live="polite"></span>
       </div>
@@ -329,7 +331,7 @@
 
   <!-- Ortak ve Sayfaya Özel Modüller -->
   <script src="assets/js/color-picker.js"></script>
-  <script src="assets/js/map-tools.js?v=pin-cleanup-2"></script>
-  <script src="assets/js/turkiye-map.js?v=turkiye-faults-2"></script>
+  <script src="assets/js/map-tools.js?v=space-pan-keys-1"></script>
+  <script src="assets/js/turkiye-map.js?v=viewport-exports-1"></script>
 </body>
 </html>

@@ -763,6 +763,7 @@ async function initMap() {
     MapTools.bindExports({
       filePrefix: "dunya-haritasi",
       getSvg: () => svgElement,
+      getCurrentViewBox: () => currentViewBox,
       getExportViewBox: () => ({
         x: showGrid ? -55 : -10,
         y: showGrid ? -22 : -10,
