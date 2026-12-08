@@ -370,7 +370,7 @@ function buildSeasLayer() {
     }
     t.setAttribute("class", "draggable-label");
     t.textContent = item.name;
-    MapTools.makeInteractive(t, () => svgElement, () => currentViewBox);
+    MapTools.makeInteractive(t, () => svgElement);
     seaLabelsGroup.appendChild(t);
   });
 
@@ -754,7 +754,7 @@ async function initMap() {
       allNameText.setAttribute("dominant-baseline", "central");
       allNameText.setAttribute("fill", colorState.allNames);
       allNameText.textContent = name;
-      MapTools.makeInteractive(allNameText, () => svgElement, () => currentViewBox);
+      MapTools.makeInteractive(allNameText, () => svgElement);
       allNamesGroup.appendChild(allNameText);
 
       const selNameText = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -767,7 +767,7 @@ async function initMap() {
       selNameText.setAttribute("fill", colorState.selectedNames);
       selNameText.style.display = "none";
       selNameText.textContent = name;
-      MapTools.makeInteractive(selNameText, () => svgElement, () => currentViewBox);
+      MapTools.makeInteractive(selNameText, () => svgElement);
       selectedNamesGroup.appendChild(selNameText);
 
       const btn = document.createElement("button");
@@ -817,7 +817,6 @@ MapTools.bindAnnotations({
   colorState,
   getSvg: () => svgElement,
   getLabelGroup: () => labelGroup,
-  getCurrentVB: () => currentViewBox,
   getSpawnPoint: () => ({
     x: initialViewBox.x + initialViewBox.w * 0.50,
     y: initialViewBox.y + initialViewBox.h * 0.94

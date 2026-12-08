@@ -97,7 +97,7 @@ window.MapTools = (function () {
 
     annotations.forEach(annotation => {
       const node = createNode(annotation);
-      makeInteractive(node, getSvg, getCurrentVB);
+      makeInteractive(node, getSvg);
       labelGroup.appendChild(node);
     });
   }
@@ -299,6 +299,15 @@ window.MapTools = (function () {
       });
   }
 
+  function clientToSvgPoint(svg, clientX, clientY, inverseMatrix = null) {
+    const matrix = inverseMatrix || svg?.getScreenCTM()?.inverse();
+    if (!svg || !matrix) return null;
+    const point = svg.createSVGPoint();
+    point.x = clientX;
+    point.y = clientY;
+    return point.matrixTransform(matrix);
+  }
+
   function bindZoomControls(getSvg, getCurrentVB, getInitialVB, applyVB) {
     const mapFrame = document.getElementById("map-frame");
     let spacePressed = false;
@@ -306,13 +315,7 @@ window.MapTools = (function () {
     let suppressMapClick = false;
 
     function screenToViewBoxPoint(clientX, clientY, inverseMatrix = null) {
-      const svg = getSvg();
-      const matrix = inverseMatrix || svg?.getScreenCTM()?.inverse();
-      if (!svg || !matrix) return null;
-      const point = svg.createSVGPoint();
-      point.x = clientX;
-      point.y = clientY;
-      return point.matrixTransform(matrix);
+      return clientToSvgPoint(getSvg(), clientX, clientY, inverseMatrix);
     }
 
     function zoomAt(anchorX, anchorY, factor) {
@@ -436,7 +439,7 @@ window.MapTools = (function () {
     }, true);
   }
 
-  function makeInteractive(element, getSvg, getCurrentVB) {
+  function makeInteractive(element, getSvg) {
     if (!element.classList.contains("draggable-label")) {
       element.ondblclick = (e) => {
         e.stopPropagation();
@@ -445,14 +448,17 @@ window.MapTools = (function () {
     }
 
     let isDragging = false;
-    let startMouseX, startMouseY, startX, startY;
+    let startPointerX, startPointerY, startX, startY;
 
     element.onmousedown = (e) => {
       e.stopPropagation();
+      const svgElement = getSvg();
+      const startPoint = clientToSvgPoint(svgElement, e.clientX, e.clientY);
+      if (!startPoint) return;
       isDragging = true;
 
-      startMouseX = e.clientX;
-      startMouseY = e.clientY;
+      startPointerX = startPoint.x;
+      startPointerY = startPoint.y;
 
       const isText = element.tagName === "text";
       const isTransformEl = element.tagName === "polygon" || element.tagName === "path" || element.tagName === "g";
@@ -468,16 +474,10 @@ window.MapTools = (function () {
 
       document.onmousemove = (moveEv) => {
         if (!isDragging) return;
-        const svgElement = getSvg();
-        const currentViewBox = getCurrentVB();
-        if (!svgElement) return;
-
-        const rect = svgElement.getBoundingClientRect();
-        const scaleX = currentViewBox.w / rect.width;
-        const scaleY = currentViewBox.h / rect.height;
-
-        const dx = (moveEv.clientX - startMouseX) * scaleX;
-        const dy = (moveEv.clientY - startMouseY) * scaleY;
+        const point = clientToSvgPoint(svgElement, moveEv.clientX, moveEv.clientY);
+        if (!point) return;
+        const dx = point.x - startPointerX;
+        const dy = point.y - startPointerY;
 
         if (isText || element.tagName === "rect") {
           element.setAttribute("x", startX + dx);
@@ -498,7 +498,7 @@ window.MapTools = (function () {
     };
   }
 
-  function bindAnnotations({ colorState, getSvg, getLabelGroup, getCurrentVB, getSpawnPoint }) {
+  function bindAnnotations({ colorState, getSvg, getLabelGroup, getSpawnPoint }) {
     const labelSizeInput = document.getElementById("label-size");
     const shapeSizeInput = document.getElementById("shape-size");
 
@@ -522,7 +522,7 @@ window.MapTools = (function () {
       textNode.setAttribute("dominant-baseline", "central");
       textNode.textContent = text;
 
-      makeInteractive(textNode, getSvg, getCurrentVB);
+      makeInteractive(textNode, getSvg);
       labelGroup.appendChild(textNode);
     }
 
@@ -641,7 +641,7 @@ window.MapTools = (function () {
           shapeNode.setAttribute("stroke-width", strokeW);
         }
         shapeNode.setAttribute("class", "svg-interactive");
-        makeInteractive(shapeNode, getSvg, getCurrentVB);
+        makeInteractive(shapeNode, getSvg);
         labelGroup.appendChild(shapeNode);
       }
     }
