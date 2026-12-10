@@ -2,6 +2,7 @@ const colorState = {
   base: "#cccccc",
   selected: "#d22828",
   boundary: "#000000",
+  countryBoundary: "#000000",
   selectedBoundary: "#000000",
   roads: "#dc2626",
   railways: "#000000",
@@ -22,6 +23,7 @@ const colorTitles = {
   base: "Harita Rengi Seç",
   selected: "Seçili İl Rengi Seç",
   boundary: "Tüm İl Sınır Çizgisi Rengi Seç",
+  countryBoundary: "Türkiye Sınır Çizgisi Rengi Seç",
   selectedBoundary: "Seçili İl Sınır Çizgisi Rengi Seç",
   roads: "Karayolu Rengi Seç",
   railways: "Demir Yolu Rengi Seç",
@@ -54,10 +56,13 @@ const toggleAirportsSwitch = document.getElementById("toggle-airports");
 const toggleAllNamesSwitch = document.getElementById("toggle-all-names");
 const toggleSelectedNamesSwitch = document.getElementById("toggle-selected-names");
 const toggleSelectedBoundarySwitch = document.getElementById("toggle-selected-boundaries");
+const toggleCountryBoundarySwitch = document.getElementById("toggle-country-boundary");
 const boundaryWidthInput = document.getElementById("boundary-width");
 const boundaryWidthOutput = document.getElementById("boundary-width-value");
 const selectedBoundaryWidthInput = document.getElementById("selected-boundary-width");
 const selectedBoundaryWidthOutput = document.getElementById("selected-boundary-width-value");
+const countryBoundaryWidthInput = document.getElementById("country-boundary-width");
+const countryBoundaryWidthOutput = document.getElementById("country-boundary-width-value");
 
 const listContainer = document.getElementById("province-list");
 const tooltip = document.getElementById("tooltip");
@@ -73,6 +78,7 @@ let showGrid = false;
 let showAllNames = false;
 let showSelectedNames = false;
 let showSelectedBoundaries = false;
+let showCountryBoundary = false;
 let showRoads = false;
 let showRailways = false;
 let showAirports = false;
@@ -93,6 +99,8 @@ const provinceMap = new Map();
 let svgElement = null;
 let turkeyClipPath = null;
 let seasBgGroup = null;
+let countryBoundaryGroup = null;
+let countryBoundaryLoaded = false;
 let neighborsGroup = null;
 let pathGroup = null;
 let roadsGroup = null;
@@ -497,6 +505,28 @@ async function loadNeighborsData() {
   }
 }
 
+async function loadCountryBoundaryData() {
+  if (countryBoundaryLoaded || !countryBoundaryGroup) return;
+  const res = await fetch("assets/data/ulkeler.geojson");
+  if (!res.ok) throw new Error("Türkiye sınır verisi yüklenemedi.");
+  const data = await res.json();
+  const turkey = data.features.find(feature =>
+    feature.geometry && (feature.properties?.name === "Turkey" || feature.properties?.ADMIN === "Turkey")
+  );
+  if (!turkey) throw new Error("Ülke verisinde Türkiye sınırı bulunamadı.");
+
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", geoJsonToSvgPath(turkey.geometry));
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", colorState.countryBoundary);
+  path.setAttribute("stroke-width", countryBoundaryWidthInput.value);
+  path.setAttribute("stroke-linejoin", "round");
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("class", "country-outline");
+  countryBoundaryGroup.appendChild(path);
+  countryBoundaryLoaded = true;
+}
+
 function buildSeasLayer() {
   if (seasBuilt || !seasBgGroup || !seaLabelsGroup) return;
   seasBuilt = true;
@@ -657,6 +687,7 @@ function updateStyles() {
   const selectedBoundaryWidth = selectedBoundaryWidthInput.value;
   boundaryWidthInput.disabled = !showBoundaries;
   selectedBoundaryWidthInput.disabled = !showSelectedBoundaries;
+  countryBoundaryWidthInput.disabled = !showCountryBoundary;
 
   provinceMap.forEach((entry, key) => {
     const isSelected = selectedProvinceColors.has(key);
@@ -722,6 +753,13 @@ function updateStyles() {
     gridGroup.querySelectorAll(".coord-line").forEach(el => el.setAttribute("stroke", colorState.grid));
     gridGroup.querySelectorAll(".coord-text").forEach(el => el.setAttribute("fill", colorState.grid));
   }
+  if (countryBoundaryGroup) {
+    countryBoundaryGroup.style.display = showCountryBoundary ? "block" : "none";
+    countryBoundaryGroup.querySelectorAll(".country-outline").forEach(el => {
+      el.setAttribute("stroke", colorState.countryBoundary);
+      el.setAttribute("stroke-width", countryBoundaryWidthInput.value);
+    });
+  }
   if (allNamesGroup) {
     const fontSize = allNameSizeInput.value || 8;
     allNamesGroup.querySelectorAll(".auto-province-name").forEach(el => {
@@ -756,6 +794,7 @@ function getProjectState() {
     selected: Array.from(selectedProvinceColors.entries()),
     layers: {
       "toggle-boundaries": toggleBoundarySwitch.checked,
+      "toggle-country-boundary": toggleCountryBoundarySwitch.checked,
       "toggle-selected-boundaries": toggleSelectedBoundarySwitch.checked,
       "toggle-roads": toggleRoadsSwitch.checked,
       "toggle-railways": toggleRailwaysSwitch.checked,
@@ -775,6 +814,7 @@ function getProjectState() {
       "all-name-size": allNameSizeInput.value,
       "selected-name-size": selNameSizeInput.value,
       "boundary-width": boundaryWidthInput.value,
+      "country-boundary-width": countryBoundaryWidthInput.value,
       "selected-boundary-width": selectedBoundaryWidthInput.value
     },
     viewBox: { ...currentViewBox }
@@ -784,7 +824,7 @@ function getProjectState() {
 async function applyProjectState(state, fromAutoSave = false) {
   const validColor = value => value === "none" || (typeof value === "string" && /^#[\da-f]{6}$/i.test(value));
   const colorKeys = Object.keys(colorState);
-  const optionalColorKeys = new Set(["selectedBoundary", "roads", "railways", "airports"]);
+  const optionalColorKeys = new Set(["countryBoundary", "selectedBoundary", "roads", "railways", "airports"]);
   const requiredColorKeys = colorKeys.filter(key => !optionalColorKeys.has(key));
   if (!state.colors
     || Object.keys(state.colors).some(key => !colorKeys.includes(key))
@@ -793,6 +833,9 @@ async function applyProjectState(state, fromAutoSave = false) {
     throw new Error("Proje dosyasındaki renk ayarları geçersiz.");
   }
   const projectColors = { ...colorState, ...state.colors };
+  if (!Object.hasOwn(state.colors, "countryBoundary")) {
+    projectColors.countryBoundary = state.colors.boundary;
+  }
   if (!Object.hasOwn(state.colors, "selectedBoundary")) {
     projectColors.selectedBoundary = state.colors.boundary;
   }
@@ -803,6 +846,7 @@ async function applyProjectState(state, fromAutoSave = false) {
 
   const layerControls = [
     ["toggle-boundaries", toggleBoundarySwitch],
+    ["toggle-country-boundary", toggleCountryBoundarySwitch],
     ["toggle-selected-boundaries", toggleSelectedBoundarySwitch],
     ["toggle-roads", toggleRoadsSwitch],
     ["toggle-railways", toggleRailwaysSwitch],
@@ -817,6 +861,7 @@ async function applyProjectState(state, fromAutoSave = false) {
     ["toggle-selected-names", toggleSelectedNamesSwitch]
   ];
   const optionalLayerIds = new Set([
+    "toggle-country-boundary",
     "toggle-selected-boundaries",
     "toggle-roads",
     "toggle-railways",
@@ -844,7 +889,7 @@ async function applyProjectState(state, fromAutoSave = false) {
   if (!state.sizes || Object.entries(sizeLimits).some(([id, [min, max]]) => {
     const size = Number(state.sizes[id]);
     return !Number.isFinite(size) || size < min || size > max;
-  }) || ["boundary-width", "selected-boundary-width"].some(id => state.sizes[id] !== undefined
+  }) || ["boundary-width", "country-boundary-width", "selected-boundary-width"].some(id => state.sizes[id] !== undefined
     && (!Number.isFinite(Number(state.sizes[id]))
       || Number(state.sizes[id]) < 0.25
       || Number(state.sizes[id]) > 2.5))) {
@@ -887,10 +932,14 @@ async function applyProjectState(state, fromAutoSave = false) {
   if (state.sizes["boundary-width"] !== undefined) {
     boundaryWidthInput.value = state.sizes["boundary-width"];
   }
+  if (state.sizes["country-boundary-width"] !== undefined) {
+    countryBoundaryWidthInput.value = state.sizes["country-boundary-width"];
+  }
   if (state.sizes["selected-boundary-width"] !== undefined) {
     selectedBoundaryWidthInput.value = state.sizes["selected-boundary-width"];
   }
   updateBoundaryWidthOutput();
+  updateCountryBoundaryWidthOutput();
   updateSelectedBoundaryWidthOutput();
   ["x", "y", "w", "h"].forEach(key => { currentViewBox[key] = viewBox[key]; });
 
@@ -969,6 +1018,11 @@ async function initMap() {
     gridGroup.setAttribute("class", "grid-layer");
     gridGroup.style.display = "none";
     svg.appendChild(gridGroup);
+
+    countryBoundaryGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    countryBoundaryGroup.setAttribute("class", "country-boundary-layer");
+    countryBoundaryGroup.style.display = "none";
+    svg.appendChild(countryBoundaryGroup);
 
     seaLabelsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
     seaLabelsGroup.setAttribute("id", "layer-sea-labels");
@@ -1094,6 +1148,20 @@ MapTools.bindAnnotations({
 });
 // Switch Olayları
 toggleBoundarySwitch.onchange = () => { showBoundaries = toggleBoundarySwitch.checked; updateStyles(); };
+toggleCountryBoundarySwitch.onchange = async () => {
+  showCountryBoundary = toggleCountryBoundarySwitch.checked;
+  if (showCountryBoundary && !countryBoundaryLoaded) {
+    try {
+      await loadCountryBoundaryData();
+    } catch (error) {
+      console.error("Türkiye sınırı yüklenemedi:", error);
+      countryBoundaryGroup.replaceChildren();
+      toggleCountryBoundarySwitch.checked = false;
+      showCountryBoundary = false;
+    }
+  }
+  updateStyles();
+};
 toggleSelectedBoundarySwitch.onchange = () => {
   showSelectedBoundaries = toggleSelectedBoundarySwitch.checked;
   updateStyles();
@@ -1206,14 +1274,25 @@ function updateSelectedBoundaryWidthOutput() {
     maximumFractionDigits: 2
   });
 }
+function updateCountryBoundaryWidthOutput() {
+  countryBoundaryWidthOutput.value = Number(countryBoundaryWidthInput.value).toLocaleString("tr-TR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
 updateBoundaryWidthOutput();
 updateSelectedBoundaryWidthOutput();
+updateCountryBoundaryWidthOutput();
 boundaryWidthInput.oninput = () => {
   updateBoundaryWidthOutput();
   updateStyles();
 };
 selectedBoundaryWidthInput.oninput = () => {
   updateSelectedBoundaryWidthOutput();
+  updateStyles();
+};
+countryBoundaryWidthInput.oninput = () => {
+  updateCountryBoundaryWidthOutput();
   updateStyles();
 };
 document.getElementById("search-input").oninput = (e) => {

@@ -76,6 +76,26 @@
           </div>
         </div>
 
+        <div class="switch-row">
+          <label class="switch-label" for="toggle-country-boundary">Türkiye Sınırı</label>
+          <div class="row-controls">
+            <button type="button" class="swatch-btn mini-swatch" data-color-target="countryBoundary">
+              <span class="swatch-preview" id="preview-countryBoundary" style="background: #000000;"></span>
+            </button>
+            <label class="switch">
+              <input id="toggle-country-boundary" type="checkbox">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="line-width-control">
+          <label for="country-boundary-width">Türkiye sınır çizgisi kalınlığı</label>
+          <div class="line-width-control-input">
+            <input id="country-boundary-width" type="range" min="0.25" max="2.50" step="0.05" value="1.25" disabled>
+            <output id="country-boundary-width-value" for="country-boundary-width">1,25</output>
+          </div>
+        </div>
+
         <div class="separator">
           <h3 class="card-title">Seçili İl Ayarları</h3>
           <div class="switch-row">
@@ -411,6 +431,6 @@
   <!-- Ortak ve Sayfaya Özel Modüller -->
   <script src="assets/js/color-picker.js"></script>
   <script src="assets/js/map-tools.js?v=drag-coordinate-fix-3"></script>
-  <script src="assets/js/turkiye-map.js?v=selected-country-settings-1"></script>
+  <script src="assets/js/turkiye-map.js?v=country-outline-1"></script>
 </body>
 </html>
