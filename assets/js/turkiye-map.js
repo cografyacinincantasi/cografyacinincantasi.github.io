@@ -88,36 +88,6 @@ let labelGroup = null;
 let initialViewBox = { x: -45, y: -38, w: 1080, h: 535 };
 let currentViewBox = { ...initialViewBox };
 
-const PROVINCE_OFFSETS = {
-  "balıkesir": { dx: -2, dy: 5 },
-  "bursa": { dx: 0, dy: 3 },
-  "istanbul": { dx: -6, dy: -2 },
-  "çanakkale": { dx: 5, dy: 5 },
-  "izmir": { dx: 6, dy: 2 },
-  "muğla": { dx: 6, dy: -3 },
-  "antalya": { dx: 0, dy: -6 },
-  "mersin": { dx: 0, dy: -4 },
-  "adana": { dx: -2, dy: 3 },
-  "hatay": { dx: 2, dy: 2 },
-  "artvin": { dx: 0, dy: 2 },
-  "rize": { dx: 0, dy: 2 },
-  "trabzon": { dx: 0, dy: 2 },
-  "giresun": { dx: 0, dy: 3 },
-  "ordu": { dx: 0, dy: 2 },
-  "samsun": { dx: 0, dy: 3 },
-  "sinop": { dx: 0, dy: 4 },
-  "zonguldak": { dx: 0, dy: 3 },
-  "bartın": { dx: 0, dy: 2 },
-  "kocaeli": { dx: 2, dy: 2 },
-  "sakarya": { dx: 1, dy: 3 },
-  "yalova": { dx: 0, dy: 2 },
-  "van": { dx: 7, dy: 0 },
-  "bitlis": { dx: -5, dy: 2 },
-  "elazığ": { dx: -3, dy: 1 },
-  "şanlıurfa": { dx: 0, dy: -2 },
-  "mardin": { dx: 0, dy: -2 }
-};
-
 // Türkiye gerçek en uç kara sınırları:
 // Batı: 25.66°D (x=0), Doğu: 44.82°D (x=1000)
 // Kuzey: 42.10°K (y=0), Güney: 35.81°K (y=420)
@@ -132,7 +102,7 @@ function calcRingArea(ring) {
   return Math.abs(area) / 2;
 }
 
-function getVisualCenter(key, geometry) {
+function getVisualCenter(geometry) {
   let targetPolygon = geometry.coordinates;
   if (geometry.type === "MultiPolygon") {
     let maxArea = 0;
@@ -145,21 +115,82 @@ function getVisualCenter(key, geometry) {
     });
   }
 
-  let totalX = 0, totalY = 0, count = 0;
-  targetPolygon[0].forEach(coord => {
-    totalX += lonToX(coord[0]);
-    totalY += latToY(coord[1]);
-    count++;
-  });
+  const ring = targetPolygon[0].map(([lon, lat]) => [lonToX(lon), latToY(lat)]);
+  const xs = ring.map(point => point[0]);
+  const ys = ring.map(point => point[1]);
+  const bounds = {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys)
+  };
 
-  let cx = totalX / count;
-  let cy = totalY / count;
-
-  if (PROVINCE_OFFSETS[key]) {
-    cx += PROVINCE_OFFSETS[key].dx;
-    cy += PROVINCE_OFFSETS[key].dy;
+  function containsPoint(x, y) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i];
+      const [xj, yj] = ring[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+        inside = !inside;
+      }
+    }
+    return inside;
   }
-  return { x: cx, y: cy };
+
+  function distanceToBoundary(x, y) {
+    let minimum = Infinity;
+    for (let i = 0; i < ring.length - 1; i++) {
+      const [x1, y1] = ring[i];
+      const [x2, y2] = ring[i + 1];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lengthSquared = dx * dx + dy * dy;
+      const projection = lengthSquared
+        ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / lengthSquared))
+        : 0;
+      minimum = Math.min(minimum, Math.hypot(x - x1 - projection * dx, y - y1 - projection * dy));
+    }
+    return minimum;
+  }
+
+  let best = null;
+  function searchGrid(minX, maxX, minY, maxY, divisions) {
+    const stepX = (maxX - minX) / divisions;
+    const stepY = (maxY - minY) / divisions;
+    for (let row = 0; row < divisions; row++) {
+      for (let column = 0; column < divisions; column++) {
+        const x = minX + (column + 0.5) * stepX;
+        const y = minY + (row + 0.5) * stepY;
+        if (!containsPoint(x, y)) continue;
+        const clearance = distanceToBoundary(x, y);
+        if (!best || clearance > best.clearance) best = { x, y, clearance };
+      }
+    }
+    return { stepX, stepY };
+  }
+
+  const initialSteps = searchGrid(bounds.minX, bounds.maxX, bounds.minY, bounds.maxY, 24);
+  if (!best) {
+    const x = (bounds.minX + bounds.maxX) / 2;
+    const y = (bounds.minY + bounds.maxY) / 2;
+    return { x, y, clearance: 1 };
+  }
+
+  let searchRadiusX = initialSteps.stepX;
+  let searchRadiusY = initialSteps.stepY;
+  for (let iteration = 0; iteration < 3; iteration++) {
+    searchGrid(
+      Math.max(bounds.minX, best.x - searchRadiusX),
+      Math.min(bounds.maxX, best.x + searchRadiusX),
+      Math.max(bounds.minY, best.y - searchRadiusY),
+      Math.min(bounds.maxY, best.y + searchRadiusY),
+      12
+    );
+    searchRadiusX /= 12;
+    searchRadiusY /= 12;
+  }
+
+  return best;
 }
 
 function geoJsonToSvgPath(geometry) {
@@ -348,7 +379,7 @@ function buildSeasLayer() {
 
   const seaLabels = [
     { name: "KARADENİZ", lon: 34.8, lat: 42.38, size: "13", rotate: 0 },
-    { name: "EGE DENİZİ", lon: 25.82, lat: 38.65, size: "12", rotate: -90 },
+    { name: "EGE DENİZİ", lon: 25.82, lat: 38.65, size: "12", vertical: true },
     { name: "AKDENİZ", lon: 31.4, lat: 35.65, size: "13", rotate: 0 },
     { name: "Marmara Denizi", lon: 28.15, lat: 40.72, size: "7.5", rotate: 0 }
   ];
@@ -357,21 +388,56 @@ function buildSeasLayer() {
     const x = lonToX(item.lon);
     const y = latToY(item.lat);
     const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    t.setAttribute("x", x);
-    t.setAttribute("y", y);
     t.setAttribute("font-size", item.size);
     t.setAttribute("font-family", "Helvetica");
     t.setAttribute("font-weight", "bold");
     t.setAttribute("fill", "#000000");
     t.setAttribute("text-anchor", "middle");
     t.setAttribute("dominant-baseline", "central");
-    if (item.rotate) {
-      t.setAttribute("transform", `rotate(${item.rotate} ${x} ${y})`);
+
+    let draggableNode = t;
+    if (item.vertical) {
+      const lineHeight = parseFloat(item.size) * 1.15;
+      const characters = [];
+      let linePosition = 0;
+      Array.from(item.name).forEach(character => {
+        if (character === " ") {
+          linePosition += 0.7;
+          characters.push({ character, linePosition });
+          return;
+        }
+        characters.push({ character, linePosition });
+        linePosition += 1;
+      });
+
+      t.setAttribute("x", "0");
+      t.setAttribute("y", (-characters[characters.length - 1].linePosition * lineHeight / 2).toFixed(2));
+      let previousPosition = 0;
+      characters.forEach((entry, index) => {
+        const span = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+        span.setAttribute("x", "0");
+        span.setAttribute("dy", index === 0
+          ? "0"
+          : ((entry.linePosition - previousPosition) * lineHeight).toFixed(2));
+        span.textContent = entry.character;
+        t.appendChild(span);
+        previousPosition = entry.linePosition;
+      });
+
+      draggableNode = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      draggableNode.setAttribute("class", "draggable-label");
+      draggableNode.setAttribute("transform", `translate(${x}, ${y})`);
+      draggableNode.setAttribute("aria-label", item.name);
+      draggableNode.appendChild(t);
+    } else {
+      t.setAttribute("x", x);
+      t.setAttribute("y", y);
+      t.setAttribute("class", "draggable-label");
+      t.textContent = item.name;
     }
-    t.setAttribute("class", "draggable-label");
-    t.textContent = item.name;
-    MapTools.makeInteractive(t, () => svgElement);
-    seaLabelsGroup.appendChild(t);
+
+    MapTools.makeInteractive(draggableNode, () => svgElement);
+    seaLabelsGroup.appendChild(draggableNode);
   });
 
   updateStyles();
@@ -743,7 +809,7 @@ async function initMap() {
       path.onmouseleave = () => { tooltip.style.display = "none"; };
       pathGroup.appendChild(path);
 
-      const center = getVisualCenter(key, feature.geometry);
+      const center = getVisualCenter(feature.geometry);
 
       const allNameText = document.createElementNS("http://www.w3.org/2000/svg", "text");
       allNameText.setAttribute("class", "auto-province-name draggable-label");

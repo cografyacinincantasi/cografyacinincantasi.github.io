@@ -462,6 +462,9 @@ window.MapTools = (function () {
 
       const isText = element.tagName === "text";
       const isTransformEl = element.tagName === "polygon" || element.tagName === "path" || element.tagName === "g";
+      const rotationMatch = isText
+        ? (element.getAttribute("transform") || "").match(/rotate\(\s*([-\d.]+)\s+([-\d.]+)[,\s]+([-\d.]+)\s*\)/)
+        : null;
 
       if (isTransformEl) {
         const match = (element.getAttribute("transform") || "").match(/translate\(\s*([-\d.]+)[,\s]+([-\d.]+)\s*\)/);
@@ -482,6 +485,12 @@ window.MapTools = (function () {
         if (isText || element.tagName === "rect") {
           element.setAttribute("x", startX + dx);
           element.setAttribute("y", startY + dy);
+          if (rotationMatch) {
+            element.setAttribute(
+              "transform",
+              `rotate(${rotationMatch[1]} ${(parseFloat(rotationMatch[2]) + dx).toFixed(2)} ${(parseFloat(rotationMatch[3]) + dy).toFixed(2)})`
+            );
+          }
         } else if (isTransformEl) {
           element.setAttribute("transform", `translate(${(startX + dx).toFixed(2)}, ${(startY + dy).toFixed(2)})`);
         } else {
@@ -626,6 +635,52 @@ window.MapTools = (function () {
         temple.setAttribute("d", `M ${-size} ${-size * 0.35} L 0 ${-size} L ${size} ${-size * 0.35} Z M ${-size * 0.85} ${-size * 0.2} H ${size * 0.85} M ${-size * 0.9} ${size * 0.65} H ${size * 0.9} M ${-size} ${size * 0.85} H ${size} M ${-size * 0.62} ${-size * 0.1} V ${size * 0.6} M ${-size * 0.21} ${-size * 0.1} V ${size * 0.6} M ${size * 0.21} ${-size * 0.1} V ${size * 0.6} M ${size * 0.62} ${-size * 0.1} V ${size * 0.6}`);
         shapeNode.appendChild(temple);
         isOutlineMarker = true;
+      } else if (type === "thermal") {
+        shapeNode = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        shapeNode.setAttribute("transform", `translate(${cx}, ${cy})`);
+        shapeNode.setAttribute("fill", "none");
+        shapeNode.setAttribute("stroke", markerColor);
+        shapeNode.setAttribute("stroke-width", Math.max(1, size * 0.1).toFixed(2));
+        const plant = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        plant.setAttribute("d", `M ${-size * 0.9} ${size * 0.8} V ${-size * 0.1} L ${-size * 0.25} ${size * 0.2} V ${-size * 0.15} L ${size * 0.45} ${size * 0.2} V ${-size * 0.05} L ${size * 0.9} ${size * 0.2} V ${size * 0.8} Z M ${-size * 0.55} ${-size * 0.15} V ${-size * 0.85} H ${-size * 0.25} V ${size * 0.05} M ${size * 0.35} ${-size * 0.05} V ${-size * 0.65} H ${size * 0.65} V ${size * 0.05} M ${-size * 0.45} ${-size * 0.65} C ${-size * 0.7} ${-size * 0.9} ${-size * 0.15} ${-size * 0.9} ${-size * 0.4} ${-size} M ${size * 0.45} ${-size * 0.95} C ${size * 0.2} ${-size * 1.15} ${size * 0.75} ${-size * 1.15} ${size * 0.5} ${-size * 1.3}`);
+        shapeNode.appendChild(plant);
+        isOutlineMarker = true;
+      } else if (type === "wind") {
+        shapeNode = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        shapeNode.setAttribute("transform", `translate(${cx}, ${cy})`);
+        shapeNode.setAttribute("fill", "none");
+        shapeNode.setAttribute("stroke", markerColor);
+        shapeNode.setAttribute("stroke-width", Math.max(1, size * 0.1).toFixed(2));
+        const hubY = -size * 0.2;
+        const blades = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const bladeShapes = [-90, 30, 150].map(angle => {
+          const radians = angle * Math.PI / 180;
+          const directionX = Math.cos(radians);
+          const directionY = Math.sin(radians);
+          const perpendicularX = -directionY;
+          const perpendicularY = directionX;
+          const rootX = directionX * size * 0.12;
+          const rootY = hubY + directionY * size * 0.12;
+          const tipX = directionX * size;
+          const tipY = hubY + directionY * size;
+          const halfWidth = size * 0.08;
+          return `M ${rootX} ${rootY} L ${tipX + perpendicularX * halfWidth} ${tipY + perpendicularY * halfWidth} L ${tipX - perpendicularX * halfWidth} ${tipY - perpendicularY * halfWidth} Z`;
+        });
+        blades.setAttribute("d", bladeShapes.join(" "));
+        blades.setAttribute("fill", markerColor);
+        shapeNode.appendChild(blades);
+
+        const tower = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        tower.setAttribute("d", `M 0 ${hubY} L ${-size * 0.2} ${size * 0.9} H ${size * 0.2} Z`);
+        shapeNode.appendChild(tower);
+
+        const hub = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        hub.setAttribute("cx", "0");
+        hub.setAttribute("cy", hubY);
+        hub.setAttribute("r", `${size * 0.12}`);
+        hub.setAttribute("fill", markerColor);
+        shapeNode.appendChild(hub);
+        isOutlineMarker = true;
       }
 
       if (shapeNode) {
@@ -666,6 +721,8 @@ window.MapTools = (function () {
     document.getElementById("add-pin-btn").onclick = () => createSvgShape("pin");
     document.getElementById("add-earthquake-btn").onclick = () => createSvgShape("earthquake");
     document.getElementById("add-heritage-btn").onclick = () => createSvgShape("heritage");
+    document.getElementById("add-thermal-btn").onclick = () => createSvgShape("thermal");
+    document.getElementById("add-wind-btn").onclick = () => createSvgShape("wind");
   }
 
   function crc32(bytes) {
