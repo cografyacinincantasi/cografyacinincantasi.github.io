@@ -40,16 +40,6 @@
   <div id="tooltip"></div>
   <div class="app-container">
     
-    <!-- Header -->
-    <header>
-      <div>
-        <h1 class="header-title">Dünya Haritası ve Materyal Hazırlayıcı</h1>
-      </div>
-      <div class="badge">
-        Seçilen Ülke Sayısı: <strong id="selected-count" style="font-size: 1.125rem; color: var(--accent);">0</strong>
-      </div>
-    </header>
-
     <!-- 1. ÜST KISIM: Harita -->
     <main>
       <div class="map-frame" id="map-frame">
@@ -86,19 +76,56 @@
           </div>
         </div>
 
-        <div class="switch-row">
-          <span class="switch-label">Seçili Ülke Rengi</span>
-          <div class="row-controls">
-            <button type="button" class="swatch-btn mini-swatch" data-color-target="selected">
-              <span class="swatch-preview" id="preview-selected" style="background: #d22828;"></span>
-            </button>
+        <div class="separator">
+          <h3 class="card-title">Seçili Ülke Ayarları</h3>
+          <div class="switch-row">
+            <label class="switch-label" for="toggle-selected-names">Ülke Adı</label>
+            <div class="row-controls">
+              <input id="selected-name-size" type="number" class="mini-number" value="10" min="4" max="30" title="Yazı Boyutu (Punto)">
+              <button type="button" class="swatch-btn mini-swatch" data-color-target="selectedNames">
+                <span class="swatch-preview" id="preview-selectedNames" style="background: #000000;"></span>
+              </button>
+              <label class="switch">
+                <input id="toggle-selected-names" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <span class="switch-label">Seçili Ülke Rengi</span>
+            <div class="row-controls">
+              <button type="button" class="swatch-btn mini-swatch" data-color-target="selected">
+                <span class="swatch-preview" id="preview-selected" style="background: #d22828;"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <label class="switch-label" for="toggle-selected-boundaries">Seçili Ülke Sınırları</label>
+            <div class="row-controls">
+              <button type="button" class="swatch-btn mini-swatch" data-color-target="selectedBoundary">
+                <span class="swatch-preview" id="preview-selectedBoundary" style="background: #000000;"></span>
+              </button>
+              <label class="switch">
+                <input id="toggle-selected-boundaries" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="line-width-control">
+            <label for="selected-boundary-width">Sınır çizgisi kalınlığı</label>
+            <div class="line-width-control-input">
+              <input id="selected-boundary-width" type="range" min="0.25" max="2.50" step="0.05" value="0.75" disabled>
+              <output id="selected-boundary-width-value" for="selected-boundary-width">0,75</output>
+            </div>
           </div>
         </div>
 
-        <!-- Ülke İsim Katmanları -->
         <div class="separator">
+          <h3 class="card-title">Tüm Ülke Ayarları</h3>
           <div class="switch-row">
-            <label class="switch-label" for="toggle-all-names">Tüm Ülke İsimleri</label>
+            <label class="switch-label" for="toggle-all-names">Ülke Adları</label>
             <div class="row-controls">
               <input id="all-name-size" type="number" class="mini-number" value="8" min="4" max="30" title="Yazı Boyutu (Punto)">
               <button type="button" class="swatch-btn mini-swatch" data-color-target="allNames">
@@ -112,16 +139,22 @@
           </div>
 
           <div class="switch-row">
-            <label class="switch-label" for="toggle-selected-names">Seçili Ülke İsimleri</label>
+            <label class="switch-label" for="toggle-boundaries">Tüm Ülke Sınırları</label>
             <div class="row-controls">
-              <input id="selected-name-size" type="number" class="mini-number" value="10" min="4" max="30" title="Yazı Boyutu (Punto)">
-              <button type="button" class="swatch-btn mini-swatch" data-color-target="selectedNames">
-                <span class="swatch-preview" id="preview-selectedNames" style="background: #000000;"></span>
+              <button type="button" class="swatch-btn mini-swatch" data-color-target="boundary">
+                <span class="swatch-preview" id="preview-boundary" style="background: #000000;"></span>
               </button>
               <label class="switch">
-                <input id="toggle-selected-names" type="checkbox">
+                <input id="toggle-boundaries" type="checkbox">
                 <span class="slider"></span>
               </label>
+            </div>
+          </div>
+          <div class="line-width-control">
+            <label for="boundary-width">Sınır çizgisi kalınlığı</label>
+            <div class="line-width-control-input">
+              <input id="boundary-width" type="range" min="0.25" max="2.50" step="0.05" value="0.75" disabled>
+              <output id="boundary-width-value" for="boundary-width">0,75</output>
             </div>
           </div>
         </div>
@@ -218,26 +251,6 @@
       <!-- 4. Kart (En Sağ): Katmanlar -->
       <div class="card">
         <h2 class="card-title">Harita Katmanları</h2>
-
-        <div class="switch-row">
-          <label class="switch-label" for="toggle-boundaries">Ülke Sınırları</label>
-          <div class="row-controls">
-            <button type="button" class="swatch-btn mini-swatch" data-color-target="boundary">
-              <span class="swatch-preview" id="preview-boundary" style="background: #000000;"></span>
-            </button>
-            <label class="switch">
-              <input id="toggle-boundaries" type="checkbox">
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
-        <div class="line-width-control">
-          <label for="boundary-width">Sınır çizgisi kalınlığı</label>
-          <div class="line-width-control-input">
-            <input id="boundary-width" type="range" min="0.25" max="2.50" step="0.05" value="0.75" disabled>
-            <output id="boundary-width-value" for="boundary-width">0,75</output>
-          </div>
-        </div>
 
         <div class="switch-row">
           <label class="switch-label" for="toggle-small-islands">Küçük Ada Ülkeleri</label>
@@ -353,6 +366,6 @@
   <!-- Ortak ve Sayfaya Özel Modüller -->
   <script src="assets/js/color-picker.js"></script>
   <script src="assets/js/map-tools.js?v=drag-coordinate-fix-3"></script>
-  <script src="assets/js/dunya-map.js?v=drag-coordinate-fix-2"></script>
+  <script src="assets/js/dunya-map.js?v=annotation-position-1"></script>
 </body>
 </html>

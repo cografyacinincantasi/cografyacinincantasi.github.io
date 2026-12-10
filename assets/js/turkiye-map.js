@@ -60,7 +60,6 @@ const selectedBoundaryWidthInput = document.getElementById("selected-boundary-wi
 const selectedBoundaryWidthOutput = document.getElementById("selected-boundary-width-value");
 
 const listContainer = document.getElementById("province-list");
-const countDisplay = document.getElementById("selected-count");
 const tooltip = document.getElementById("tooltip");
 const container = document.getElementById("svg-container");
 
@@ -737,8 +736,6 @@ function updateStyles() {
       el.setAttribute("font-size", selFontSize);
     });
   }
-
-  countDisplay.textContent = selectedProvinceColors.size;
 }
 
 function toggleProvince(key) {

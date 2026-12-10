@@ -2,6 +2,7 @@ const colorState = {
   base: "#cccccc",
   selected: "#d22828",
   boundary: "#000000",
+  selectedBoundary: "#000000",
   water: "#0284c7",
   fault: "#dc2626",
   mountain: "#78350f",
@@ -17,6 +18,7 @@ const colorTitles = {
   base: "Harita Rengi Seç",
   selected: "Seçili Ülke Rengi Seç",
   boundary: "Ülke Sınır Çizgisi Rengi Seç",
+  selectedBoundary: "Seçili Ülke Sınır Çizgisi Rengi Seç",
   water: "Akarsu & Göl Rengi Seç",
   fault: "Levha / Fay Hatları Rengi Seç",
   mountain: "Dağ Sıraları Rengi Seç",
@@ -40,15 +42,18 @@ const toggleOceansSwitch = document.getElementById("toggle-oceans");
 const toggleGridSwitch = document.getElementById("toggle-grid");
 const toggleAllNamesSwitch = document.getElementById("toggle-all-names");
 const toggleSelectedNamesSwitch = document.getElementById("toggle-selected-names");
+const toggleSelectedBoundarySwitch = document.getElementById("toggle-selected-boundaries");
 const boundaryWidthInput = document.getElementById("boundary-width");
 const boundaryWidthOutput = document.getElementById("boundary-width-value");
+const selectedBoundaryWidthInput = document.getElementById("selected-boundary-width");
+const selectedBoundaryWidthOutput = document.getElementById("selected-boundary-width-value");
 
 const listContainer = document.getElementById("country-list");
-const countDisplay = document.getElementById("selected-count");
 const tooltip = document.getElementById("tooltip");
 const container = document.getElementById("svg-container");
 
 let showBoundaries = false;
+let showSelectedBoundaries = false;
 let showSmallIslands = false;
 let showHydrology = false;
 let showFaults = false;
@@ -438,10 +443,15 @@ function updateStyles() {
   const defaultFill = colorState.base;
   const boundaryCol = colorState.boundary;
   const boundaryWidth = boundaryWidthInput.value;
+  const selectedBoundaryCol = colorState.selectedBoundary;
+  const selectedBoundaryWidth = selectedBoundaryWidthInput.value;
   boundaryWidthInput.disabled = !showBoundaries;
+  selectedBoundaryWidthInput.disabled = !showSelectedBoundaries;
 
   countryMap.forEach((entry, key) => {
     const isSelected = selectedCountryColors.has(key);
+    const hasSelectedBoundary = isSelected && showSelectedBoundaries;
+    const hasBoundary = hasSelectedBoundary || showBoundaries;
     const fillColor = isSelected ? selectedCountryColors.get(key) : defaultFill;
     const isVisible = !entry.isSmallIsland || showSmallIslands;
 
@@ -449,12 +459,14 @@ function updateStyles() {
     entry.button.style.display = (isVisible && entry.matchesSearch) ? "flex" : "none";
 
     entry.path.setAttribute("fill", fillColor);
-    if (showBoundaries && boundaryCol !== "none") {
-      entry.path.setAttribute("stroke", boundaryCol);
+    const strokeColor = hasSelectedBoundary ? selectedBoundaryCol : boundaryCol;
+    if (hasBoundary && strokeColor !== "none") {
+      entry.path.setAttribute("stroke", strokeColor);
     } else {
       entry.path.setAttribute("stroke", fillColor === "none" ? "none" : fillColor);
     }
-    entry.path.setAttribute("stroke-width", showBoundaries ? boundaryWidth : "0.45");
+    const strokeWidth = hasSelectedBoundary ? selectedBoundaryWidth : boundaryWidth;
+    entry.path.setAttribute("stroke-width", hasBoundary ? strokeWidth : "0.45");
 
     if (entry.allNameText) entry.allNameText.style.display = isVisible ? "block" : "none";
     if (entry.selectedNameText) entry.selectedNameText.style.display = (isVisible && isSelected) ? "block" : "none";
@@ -496,8 +508,6 @@ function updateStyles() {
       el.setAttribute("font-size", selFontSize);
     });
   }
-
-  countDisplay.textContent = selectedCountryColors.size;
 }
 
 function toggleCountry(key) {
@@ -518,6 +528,7 @@ function getProjectState() {
     selected: Array.from(selectedCountryColors.entries()),
     layers: {
       "toggle-boundaries": toggleBoundarySwitch.checked,
+      "toggle-selected-boundaries": toggleSelectedBoundarySwitch.checked,
       "toggle-small-islands": toggleSmallIslandsSwitch.checked,
       "toggle-hydrology": toggleHydrologySwitch.checked,
       "toggle-faults": toggleFaultsSwitch.checked,
@@ -532,7 +543,8 @@ function getProjectState() {
       "shape-size": document.getElementById("shape-size").value,
       "all-name-size": allNameSizeInput.value,
       "selected-name-size": selNameSizeInput.value,
-      "boundary-width": boundaryWidthInput.value
+      "boundary-width": boundaryWidthInput.value,
+      "selected-boundary-width": selectedBoundaryWidthInput.value
     },
     viewBox: { ...currentViewBox }
   };
@@ -541,13 +553,16 @@ function getProjectState() {
 async function applyProjectState(state) {
   const validColor = value => value === "none" || (typeof value === "string" && /^#[\da-f]{6}$/i.test(value));
   const colorKeys = Object.keys(colorState);
-  if (!state.colors || Object.keys(state.colors).length !== colorKeys.length
-    || colorKeys.some(key => !Object.hasOwn(state.colors, key) || !validColor(state.colors[key]))) {
+  const requiredColorKeys = colorKeys.filter(key => key !== "selectedBoundary");
+  if (!state.colors || Object.keys(state.colors).some(key => !colorKeys.includes(key))
+    || requiredColorKeys.some(key => !Object.hasOwn(state.colors, key))
+    || Object.values(state.colors).some(color => !validColor(color))) {
     throw new Error("Proje dosyasındaki renk ayarları geçersiz.");
   }
 
   const layerControls = [
     ["toggle-boundaries", toggleBoundarySwitch],
+    ["toggle-selected-boundaries", toggleSelectedBoundarySwitch],
     ["toggle-small-islands", toggleSmallIslandsSwitch],
     ["toggle-hydrology", toggleHydrologySwitch],
     ["toggle-faults", toggleFaultsSwitch],
@@ -557,7 +572,10 @@ async function applyProjectState(state) {
     ["toggle-all-names", toggleAllNamesSwitch],
     ["toggle-selected-names", toggleSelectedNamesSwitch]
   ];
-  if (!state.layers || layerControls.some(([id]) => typeof state.layers[id] !== "boolean")
+  const optionalLayerIds = new Set(["toggle-selected-boundaries"]);
+  if (!state.layers || layerControls.some(([id]) => !optionalLayerIds.has(id) && typeof state.layers[id] !== "boolean")
+    || layerControls.some(([id]) => optionalLayerIds.has(id)
+      && state.layers[id] !== undefined && typeof state.layers[id] !== "boolean")
     || (state.layers["toggle-all-names"] && state.layers["toggle-selected-names"])) {
     throw new Error("Proje dosyasındaki katman ayarları geçersiz.");
   }
@@ -571,10 +589,10 @@ async function applyProjectState(state) {
   if (!state.sizes || Object.entries(sizeLimits).some(([id, [min, max]]) => {
     const size = Number(state.sizes[id]);
     return !Number.isFinite(size) || size < min || size > max;
-  }) || (state.sizes["boundary-width"] !== undefined
-    && (!Number.isFinite(Number(state.sizes["boundary-width"]))
-      || Number(state.sizes["boundary-width"]) < 0.25
-      || Number(state.sizes["boundary-width"]) > 2.5))) {
+  }) || ["boundary-width", "selected-boundary-width"].some(id => state.sizes[id] !== undefined
+    && (!Number.isFinite(Number(state.sizes[id]))
+      || Number(state.sizes[id]) < 0.25
+      || Number(state.sizes[id]) > 2.5))) {
     throw new Error("Proje dosyasındaki boyut veya sınır kalınlığı ayarı geçersiz.");
   }
 
@@ -598,7 +616,7 @@ async function applyProjectState(state) {
   }
 
   colorKeys.forEach(key => {
-    const color = state.colors[key];
+    const color = state.colors[key] ?? (key === "selectedBoundary" ? state.colors.boundary : undefined);
     colorState[key] = color;
     const preview = document.getElementById(`preview-${key}`);
     if (preview) {
@@ -614,11 +632,15 @@ async function applyProjectState(state) {
   if (state.sizes["boundary-width"] !== undefined) {
     boundaryWidthInput.value = state.sizes["boundary-width"];
   }
+  if (state.sizes["selected-boundary-width"] !== undefined) {
+    selectedBoundaryWidthInput.value = state.sizes["selected-boundary-width"];
+  }
   updateBoundaryWidthOutput();
+  updateSelectedBoundaryWidthOutput();
   ["x", "y", "w", "h"].forEach(key => { currentViewBox[key] = viewBox[key]; });
 
   for (const [id, control] of layerControls) {
-    control.checked = state.layers[id];
+    control.checked = state.layers[id] ?? false;
     await control.onchange();
   }
   updateStyles();
@@ -799,11 +821,15 @@ MapTools.bindAnnotations({
   getLabelGroup: () => labelGroup,
   getSpawnPoint: () => ({
     x: initialViewBox.x + initialViewBox.w * 0.50,
-    y: initialViewBox.y + initialViewBox.h * 0.94
+    y: initialViewBox.y + initialViewBox.h * 0.74
   })
 });
 // Switch Olayları
 toggleBoundarySwitch.onchange = () => { showBoundaries = toggleBoundarySwitch.checked; updateStyles(); };
+toggleSelectedBoundarySwitch.onchange = () => {
+  showSelectedBoundaries = toggleSelectedBoundarySwitch.checked;
+  updateStyles();
+};
 toggleSmallIslandsSwitch.onchange = () => { showSmallIslands = toggleSmallIslandsSwitch.checked; updateStyles(); };
 toggleHydrologySwitch.onchange = async () => {
   showHydrology = toggleHydrologySwitch.checked;
@@ -861,6 +887,16 @@ function updateBoundaryWidthOutput() {
 }
 boundaryWidthInput.oninput = () => {
   updateBoundaryWidthOutput();
+  updateStyles();
+};
+function updateSelectedBoundaryWidthOutput() {
+  selectedBoundaryWidthOutput.value = Number(selectedBoundaryWidthInput.value).toLocaleString("tr-TR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+selectedBoundaryWidthInput.oninput = () => {
+  updateSelectedBoundaryWidthOutput();
   updateStyles();
 };
 document.getElementById("search-input").oninput = (e) => {
