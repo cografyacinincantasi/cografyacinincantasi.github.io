@@ -73,9 +73,9 @@
     <!-- 2. ORTA KISIM: Kontrol Panelleri -->
     <section class="control-grid">
       
-      <!-- 1. Kart: Harita & İl Ayarları + Açılır İl Listesi -->
+      <!-- 1. Kart: Harita ve İl Ayarları -->
       <div class="card">
-        <h2 class="card-title">Harita & İl Ayarları</h2>
+        <h2 class="card-title">Harita ve İl Ayarları</h2>
         
         <div class="switch-row">
           <span class="switch-label">Harita Rengi</span>
@@ -86,19 +86,56 @@
           </div>
         </div>
 
-        <div class="switch-row">
-          <span class="switch-label">Seçili İl Rengi</span>
-          <div class="row-controls">
-            <button type="button" class="swatch-btn mini-swatch" data-color-target="selected">
-              <span class="swatch-preview" id="preview-selected" style="background: #d22828;"></span>
-            </button>
+        <div class="separator">
+          <h3 class="card-title">Seçili İl Ayarları</h3>
+          <div class="switch-row">
+            <label class="switch-label" for="toggle-selected-names">İl Adı</label>
+            <div class="row-controls">
+              <input id="selected-name-size" type="number" class="mini-number" value="10" min="4" max="30" title="Yazı Boyutu (Punto)">
+              <button type="button" class="swatch-btn mini-swatch" data-color-target="selectedNames">
+                <span class="swatch-preview" id="preview-selectedNames" style="background: #000000;"></span>
+              </button>
+              <label class="switch">
+                <input id="toggle-selected-names" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <span class="switch-label">Seçili İl Rengi</span>
+            <div class="row-controls">
+              <button type="button" class="swatch-btn mini-swatch" data-color-target="selected">
+                <span class="swatch-preview" id="preview-selected" style="background: #d22828;"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <label class="switch-label" for="toggle-selected-boundaries">Seçili İl Sınırları</label>
+            <div class="row-controls">
+              <button type="button" class="swatch-btn mini-swatch" data-color-target="selectedBoundary">
+                <span class="swatch-preview" id="preview-selectedBoundary" style="background: #000000;"></span>
+              </button>
+              <label class="switch">
+                <input id="toggle-selected-boundaries" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="line-width-control">
+            <label for="selected-boundary-width">Sınır çizgisi kalınlığı</label>
+            <div class="line-width-control-input">
+              <input id="selected-boundary-width" type="range" min="0.25" max="2.50" step="0.05" value="0.85" disabled>
+              <output id="selected-boundary-width-value" for="selected-boundary-width">0,85</output>
+            </div>
           </div>
         </div>
 
-        <!-- İl İsim Katmanları -->
         <div class="separator">
+          <h3 class="card-title">Tüm İl Ayarları</h3>
           <div class="switch-row">
-            <label class="switch-label" for="toggle-all-names">Tüm İl İsimleri</label>
+            <label class="switch-label" for="toggle-all-names">İl Adları</label>
             <div class="row-controls">
               <input id="all-name-size" type="number" class="mini-number" value="8" min="4" max="30" title="Yazı Boyutu (Punto)">
               <button type="button" class="swatch-btn mini-swatch" data-color-target="allNames">
@@ -112,16 +149,22 @@
           </div>
 
           <div class="switch-row">
-            <label class="switch-label" for="toggle-selected-names">Seçili İl İsimleri</label>
+            <label class="switch-label" for="toggle-boundaries">Tüm İl Sınırları</label>
             <div class="row-controls">
-              <input id="selected-name-size" type="number" class="mini-number" value="10" min="4" max="30" title="Yazı Boyutu (Punto)">
-              <button type="button" class="swatch-btn mini-swatch" data-color-target="selectedNames">
-                <span class="swatch-preview" id="preview-selectedNames" style="background: #000000;"></span>
+              <button type="button" class="swatch-btn mini-swatch" data-color-target="boundary">
+                <span class="swatch-preview" id="preview-boundary" style="background: #000000;"></span>
               </button>
               <label class="switch">
-                <input id="toggle-selected-names" type="checkbox">
+                <input id="toggle-boundaries" type="checkbox">
                 <span class="slider"></span>
               </label>
+            </div>
+          </div>
+          <div class="line-width-control">
+            <label for="boundary-width">Sınır çizgisi kalınlığı</label>
+            <div class="line-width-control-input">
+              <input id="boundary-width" type="range" min="0.25" max="2.50" step="0.05" value="0.85" disabled>
+              <output id="boundary-width-value" for="boundary-width">0,85</output>
             </div>
           </div>
         </div>
@@ -220,24 +263,45 @@
         <h2 class="card-title">Harita Katmanları</h2>
 
         <div class="switch-row">
-          <label class="switch-label" for="toggle-boundaries">İl Sınırları</label>
+          <label class="switch-label" for="toggle-roads" title="Şehirler arası ana yollar">Şehirler Arası Yollar</label>
           <div class="row-controls">
-            <button type="button" class="swatch-btn mini-swatch" data-color-target="boundary">
-              <span class="swatch-preview" id="preview-boundary" style="background: #000000;"></span>
+            <button type="button" class="swatch-btn mini-swatch" data-color-target="roads">
+              <span class="swatch-preview" id="preview-roads" style="background: #dc2626;"></span>
             </button>
             <label class="switch">
-              <input id="toggle-boundaries" type="checkbox">
+              <input id="toggle-roads" type="checkbox">
               <span class="slider"></span>
             </label>
           </div>
         </div>
-        <div class="line-width-control">
-          <label for="boundary-width">Sınır çizgisi kalınlığı</label>
-          <div class="line-width-control-input">
-            <input id="boundary-width" type="range" min="0.25" max="2.50" step="0.05" value="0.85" disabled>
-            <output id="boundary-width-value" for="boundary-width">0,85</output>
+
+        <div class="switch-row">
+          <label class="switch-label" for="toggle-railways">Demir Yolları</label>
+          <div class="row-controls">
+            <button type="button" class="swatch-btn mini-swatch" data-color-target="railways">
+              <span class="swatch-preview" id="preview-railways" style="background: #7c3aed;"></span>
+            </button>
+            <label class="switch">
+              <input id="toggle-railways" type="checkbox">
+              <span class="slider"></span>
+            </label>
           </div>
         </div>
+
+        <div class="switch-row">
+          <label class="switch-label" for="toggle-airports">Havalimanları</label>
+          <div class="row-controls">
+            <button type="button" class="swatch-btn mini-swatch" data-color-target="airports">
+              <span class="swatch-preview" id="preview-airports" style="background: #0f766e;"></span>
+            </button>
+            <label class="switch">
+              <input id="toggle-airports" type="checkbox">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="separator" role="separator" aria-orientation="horizontal"></div>
 
         <div class="switch-row">
           <label class="switch-label" for="toggle-hydrology">Akarsu & Göller</label>
@@ -347,8 +411,9 @@
         <div id="version-info" class="version-badge">Sürüm bilgisi yükleniyor...</div>
       </div>
       <p class="footer-text">
-        Bu araç, eğitim ve öğretim materyali üretimini desteklemek amacıyla <strong>Behiye Gök Bozkurt</strong> tarafından hazırlanmıştır. Platform üzerinden oluşturduğunuz ve indirdiğiniz tüm harita görsellerini (SVG, PNG, JPEG) ders notlarınızda, sunumlarınızda, sınav kağıtlarınızda ve eğitim yayınlarınızda hiçbir telif kaygısı olmadan özgürce kullanabilirsiniz. Sitenin yazılım altyapısı, arayüz tasarımı ve özgün kurgusu ise geliştiricisine ait olup izinsiz kopyalanması veya başka bir platformda yayınlanması yasaktır.
+        Bu araç, eğitim ve öğretim materyali üretimini desteklemek amacıyla <strong>Behiye Gök Bozkurt</strong> tarafından hazırlanmıştır. Platform üzerinden oluşturduğunuz ve indirdiğiniz harita görsellerini (SVG, PNG, JPEG) ders notlarınızda, sunumlarınızda, sınav kağıtlarınızda ve eğitim yayınlarınızda kullanabilirsiniz. OpenStreetMap kaynaklı şehirler arası yol katmanı içeren çıktılarda kaynak atfı ve ODbL koşulları ayrıca geçerlidir. Sitenin yazılım altyapısı, arayüz tasarımı ve özgün kurgusu ise geliştiricisine ait olup izinsiz kopyalanması veya başka bir platformda yayınlanması yasaktır.
       </p>
+      <p class="footer-text">Şehirler arası karayolu verisi: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap katkıcıları</a> (ODbL).</p>
       <p class="footer-contact"><span>İLETİŞİM</span><a href="mailto:behiyegokbozkurt@outlook.com">behiyegokbozkurt@outlook.com</a></p>
     </div>
   </footer>
@@ -356,6 +421,6 @@
   <!-- Ortak ve Sayfaya Özel Modüller -->
   <script src="assets/js/color-picker.js"></script>
   <script src="assets/js/map-tools.js?v=drag-coordinate-fix-3"></script>
-  <script src="assets/js/turkiye-map.js?v=province-label-position-2"></script>
+  <script src="assets/js/turkiye-map.js?v=intercity-roads-1"></script>
 </body>
 </html>

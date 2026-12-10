@@ -2,6 +2,10 @@ const colorState = {
   base: "#cccccc",
   selected: "#d22828",
   boundary: "#000000",
+  selectedBoundary: "#000000",
+  roads: "#dc2626",
+  railways: "#7c3aed",
+  airports: "#0f766e",
   water: "#0284c7",
   fault: "#dc2626",
   mountain: "#78350f",
@@ -17,7 +21,11 @@ const colorState = {
 const colorTitles = {
   base: "Harita Rengi Seç",
   selected: "Seçili İl Rengi Seç",
-  boundary: "İl Sınır Çizgisi Rengi Seç",
+  boundary: "Tüm İl Sınır Çizgisi Rengi Seç",
+  selectedBoundary: "Seçili İl Sınır Çizgisi Rengi Seç",
+  roads: "Karayolu Rengi Seç",
+  railways: "Demir Yolu Rengi Seç",
+  airports: "Havalimanı Simgesi Rengi Seç",
   water: "Akarsu & Göl Rengi Seç",
   fault: "Fay Hatları Rengi Seç",
   mountain: "Dağ Sıraları Rengi Seç",
@@ -40,10 +48,16 @@ const toggleMountainsSwitch = document.getElementById("toggle-mountains");
 const toggleNeighborsSwitch = document.getElementById("toggle-neighbors");
 const toggleSeasSwitch = document.getElementById("toggle-seas");
 const toggleGridSwitch = document.getElementById("toggle-grid");
+const toggleRoadsSwitch = document.getElementById("toggle-roads");
+const toggleRailwaysSwitch = document.getElementById("toggle-railways");
+const toggleAirportsSwitch = document.getElementById("toggle-airports");
 const toggleAllNamesSwitch = document.getElementById("toggle-all-names");
 const toggleSelectedNamesSwitch = document.getElementById("toggle-selected-names");
+const toggleSelectedBoundarySwitch = document.getElementById("toggle-selected-boundaries");
 const boundaryWidthInput = document.getElementById("boundary-width");
 const boundaryWidthOutput = document.getElementById("boundary-width-value");
+const selectedBoundaryWidthInput = document.getElementById("selected-boundary-width");
+const selectedBoundaryWidthOutput = document.getElementById("selected-boundary-width-value");
 
 const listContainer = document.getElementById("province-list");
 const countDisplay = document.getElementById("selected-count");
@@ -59,8 +73,15 @@ let showSeas = false;
 let showGrid = false;
 let showAllNames = false;
 let showSelectedNames = false;
+let showSelectedBoundaries = false;
+let showRoads = false;
+let showRailways = false;
+let showAirports = false;
 
 let hydrologyLoaded = false;
+let roadsLoaded = false;
+let railwaysLoaded = false;
+let airportsLoaded = false;
 let faultsLoaded = false;
 let mountainsLoaded = false;
 let neighborsLoaded = false;
@@ -75,6 +96,9 @@ let turkeyClipPath = null;
 let seasBgGroup = null;
 let neighborsGroup = null;
 let pathGroup = null;
+let roadsGroup = null;
+let railwaysGroup = null;
+let airportsGroup = null;
 let mountainsGroup = null;
 let hydrologyGroup = null;
 let faultsGroup = null;
@@ -258,6 +282,119 @@ async function loadHydrologyData() {
   } catch (err) {
     console.warn("Hidrografya verisi yüklenemedi:", err);
   }
+}
+
+async function loadGeoJsonLayer(url, layerName, renderFeature) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${layerName} verisi yüklenemedi.`);
+  const data = await response.json();
+  if (!Array.isArray(data.features)) throw new Error(`${layerName} verisi geçersiz.`);
+  data.features.filter(feature => feature.geometry).forEach(renderFeature);
+}
+
+function appendTransportLine(feature, group, className, color, width) {
+  const pathData = geoJsonToSvgPath(feature.geometry);
+  if (!pathData) return;
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", pathData);
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", color);
+  path.setAttribute("stroke-width", width);
+  path.setAttribute("class", className);
+  group.appendChild(path);
+}
+
+function offsetRailLine(coordinates, offset) {
+  const points = coordinates
+    .map(([longitude, latitude]) => ({ x: lonToX(longitude), y: latToY(latitude) }))
+    .filter((point, index, line) => index === 0
+      || Math.hypot(point.x - line[index - 1].x, point.y - line[index - 1].y) > 0.001);
+  if (points.length < 2) return "";
+
+  return points.map((point, index) => {
+    const previous = points[Math.max(0, index - 1)];
+    const next = points[Math.min(points.length - 1, index + 1)];
+    const deltaX = next.x - previous.x;
+    const deltaY = next.y - previous.y;
+    const length = Math.hypot(deltaX, deltaY);
+    if (!length) return "";
+    const x = point.x - (deltaY / length) * offset;
+    const y = point.y + (deltaX / length) * offset;
+    return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+  }).join(" ");
+}
+
+function appendRailwayLine(feature) {
+  const geometry = feature.geometry;
+  const lines = geometry.type === "LineString"
+    ? [geometry.coordinates]
+    : geometry.type === "MultiLineString" ? geometry.coordinates : [];
+  [-0.65, 0.65].forEach(offset => {
+    const pathData = lines.map(line => offsetRailLine(line, offset)).filter(Boolean).join(" ");
+    if (!pathData) return;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", pathData);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", colorState.railways);
+    path.setAttribute("stroke-width", "0.8");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("class", "railway-line");
+    railwaysGroup.appendChild(path);
+  });
+}
+
+function appendAirportMarker(feature) {
+  if (feature.geometry.type !== "Point") return;
+  const [longitude, latitude] = feature.geometry.coordinates;
+  const marker = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  marker.setAttribute("transform", `translate(${lonToX(longitude)} ${latToY(latitude)})`);
+  marker.setAttribute("class", "airport-marker");
+
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  icon.setAttribute("d", "M 0 -5.5 L 0.8 -4.6 L 1.2 -1.2 L 4.6 0.8 L 4.6 1.5 L 1.1 0.8 L 1.5 3.5 L 2.5 4.2 L 2.5 4.8 L 0 4 L -2.5 4.8 L -2.5 4.2 L -1.5 3.5 L -1.1 0.8 L -4.6 1.5 L -4.6 0.8 L -1.2 -1.2 L -0.8 -4.6 Z");
+  icon.setAttribute("fill", colorState.airports);
+  icon.setAttribute("stroke", "#ffffff");
+  icon.setAttribute("stroke-width", "0.7");
+  icon.setAttribute("stroke-linejoin", "round");
+  icon.setAttribute("class", "airport-icon");
+  marker.appendChild(icon);
+
+  const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+  const name = feature.properties?.name || "Havalimanı";
+  const iataCode = feature.properties?.iata_code;
+  title.textContent = iataCode ? `${name} (${iataCode})` : name;
+  marker.appendChild(title);
+  airportsGroup.appendChild(marker);
+}
+
+async function loadRoadsLayer() {
+  const roadWidths = {
+    motorway: "1.5",
+    trunk: "1.35",
+    primary: "1.1",
+    secondary: "0.85"
+  };
+  await loadGeoJsonLayer("assets/data/turkiye-karayollari.geojson?v=intercity-1", "Karayolu", feature => {
+    const roadClass = feature.properties?.highway;
+    appendTransportLine(feature, roadsGroup, "road-line", colorState.roads, roadWidths[roadClass] || "0.85");
+  });
+  roadsLoaded = true;
+  updateStyles();
+}
+
+async function loadRailwaysLayer() {
+  await loadGeoJsonLayer("assets/data/turkiye-demiryollari.geojson", "Demir yolu", feature => {
+    appendRailwayLine(feature);
+  });
+  railwaysLoaded = true;
+  updateStyles();
+}
+
+async function loadAirportsLayer() {
+  await loadGeoJsonLayer("assets/data/turkiye-havalimanlari.geojson", "Havalimanı", appendAirportMarker);
+  airportsLoaded = true;
+  updateStyles();
 }
 
 async function loadFaultsData() {
@@ -520,19 +657,26 @@ function updateStyles() {
   const defaultFill = colorState.base;
   const boundaryCol = colorState.boundary;
   const boundaryWidth = boundaryWidthInput.value;
+  const selectedBoundaryCol = colorState.selectedBoundary;
+  const selectedBoundaryWidth = selectedBoundaryWidthInput.value;
   boundaryWidthInput.disabled = !showBoundaries;
+  selectedBoundaryWidthInput.disabled = !showSelectedBoundaries;
 
   provinceMap.forEach((entry, key) => {
     const isSelected = selectedProvinceColors.has(key);
     const fillColor = isSelected ? selectedProvinceColors.get(key) : defaultFill;
+    const hasSelectedBoundary = isSelected && showSelectedBoundaries;
+    const hasBoundary = hasSelectedBoundary || showBoundaries;
+    const strokeColor = hasSelectedBoundary ? selectedBoundaryCol : boundaryCol;
+    const strokeWidth = hasSelectedBoundary ? selectedBoundaryWidth : boundaryWidth;
 
     entry.path.setAttribute("fill", fillColor);
-    if (showBoundaries && boundaryCol !== "none") {
-      entry.path.setAttribute("stroke", boundaryCol);
+    if (hasBoundary && strokeColor !== "none") {
+      entry.path.setAttribute("stroke", strokeColor);
     } else {
       entry.path.setAttribute("stroke", fillColor === "none" ? "none" : fillColor);
     }
-    entry.path.setAttribute("stroke-width", showBoundaries ? boundaryWidth : "0.45");
+    entry.path.setAttribute("stroke-width", hasBoundary ? strokeWidth : "0.45");
 
     if (entry.selectedNameText) entry.selectedNameText.style.display = isSelected ? "block" : "none";
 
@@ -543,6 +687,16 @@ function updateStyles() {
       indicator.style.background = fillColor === "none" ? "#ffffff" : fillColor;
     }
   });
+
+  if (roadsGroup) {
+    roadsGroup.querySelectorAll(".road-line").forEach(el => el.setAttribute("stroke", colorState.roads));
+  }
+  if (railwaysGroup) {
+    railwaysGroup.querySelectorAll(".railway-line").forEach(el => el.setAttribute("stroke", colorState.railways));
+  }
+  if (airportsGroup) {
+    airportsGroup.querySelectorAll(".airport-icon").forEach(el => el.setAttribute("fill", colorState.airports));
+  }
 
   if (hydrologyGroup) {
     const wCol = colorState.water;
@@ -608,6 +762,10 @@ function getProjectState() {
     selected: Array.from(selectedProvinceColors.entries()),
     layers: {
       "toggle-boundaries": toggleBoundarySwitch.checked,
+      "toggle-selected-boundaries": toggleSelectedBoundarySwitch.checked,
+      "toggle-roads": toggleRoadsSwitch.checked,
+      "toggle-railways": toggleRailwaysSwitch.checked,
+      "toggle-airports": toggleAirportsSwitch.checked,
       "toggle-hydrology": toggleHydrologySwitch.checked,
       "toggle-faults": toggleFaultsSwitch.checked,
       "toggle-mountains": toggleMountainsSwitch.checked,
@@ -622,7 +780,8 @@ function getProjectState() {
       "shape-size": document.getElementById("shape-size").value,
       "all-name-size": allNameSizeInput.value,
       "selected-name-size": selNameSizeInput.value,
-      "boundary-width": boundaryWidthInput.value
+      "boundary-width": boundaryWidthInput.value,
+      "selected-boundary-width": selectedBoundaryWidthInput.value
     },
     viewBox: { ...currentViewBox }
   };
@@ -631,13 +790,25 @@ function getProjectState() {
 async function applyProjectState(state) {
   const validColor = value => value === "none" || (typeof value === "string" && /^#[\da-f]{6}$/i.test(value));
   const colorKeys = Object.keys(colorState);
-  if (!state.colors || Object.keys(state.colors).length !== colorKeys.length
-    || colorKeys.some(key => !Object.hasOwn(state.colors, key) || !validColor(state.colors[key]))) {
+  const optionalColorKeys = new Set(["selectedBoundary", "roads", "railways", "airports"]);
+  const requiredColorKeys = colorKeys.filter(key => !optionalColorKeys.has(key));
+  if (!state.colors
+    || Object.keys(state.colors).some(key => !colorKeys.includes(key))
+    || requiredColorKeys.some(key => !Object.hasOwn(state.colors, key))
+    || Object.entries(state.colors).some(([, value]) => !validColor(value))) {
     throw new Error("Proje dosyasındaki renk ayarları geçersiz.");
+  }
+  const projectColors = { ...colorState, ...state.colors };
+  if (!Object.hasOwn(state.colors, "selectedBoundary")) {
+    projectColors.selectedBoundary = state.colors.boundary;
   }
 
   const layerControls = [
     ["toggle-boundaries", toggleBoundarySwitch],
+    ["toggle-selected-boundaries", toggleSelectedBoundarySwitch],
+    ["toggle-roads", toggleRoadsSwitch],
+    ["toggle-railways", toggleRailwaysSwitch],
+    ["toggle-airports", toggleAirportsSwitch],
     ["toggle-hydrology", toggleHydrologySwitch],
     ["toggle-faults", toggleFaultsSwitch],
     ["toggle-mountains", toggleMountainsSwitch],
@@ -647,10 +818,24 @@ async function applyProjectState(state) {
     ["toggle-all-names", toggleAllNamesSwitch],
     ["toggle-selected-names", toggleSelectedNamesSwitch]
   ];
-  if (!state.layers || layerControls.some(([id]) => typeof state.layers[id] !== "boolean")
+  const optionalLayerIds = new Set([
+    "toggle-selected-boundaries",
+    "toggle-roads",
+    "toggle-railways",
+    "toggle-airports"
+  ]);
+  const requiredLayerIds = layerControls
+    .map(([id]) => id)
+    .filter(id => !optionalLayerIds.has(id));
+  if (!state.layers
+    || requiredLayerIds.some(id => typeof state.layers[id] !== "boolean")
+    || Array.from(optionalLayerIds).some(id => state.layers[id] !== undefined
+      && typeof state.layers[id] !== "boolean")
     || (state.layers["toggle-all-names"] && state.layers["toggle-selected-names"])) {
     throw new Error("Proje dosyasındaki katman ayarları geçersiz.");
   }
+  const projectLayers = { ...state.layers };
+  optionalLayerIds.forEach(id => { projectLayers[id] = state.layers[id] === true; });
 
   const sizeLimits = {
     "label-size": [6, 40],
@@ -661,10 +846,10 @@ async function applyProjectState(state) {
   if (!state.sizes || Object.entries(sizeLimits).some(([id, [min, max]]) => {
     const size = Number(state.sizes[id]);
     return !Number.isFinite(size) || size < min || size > max;
-  }) || (state.sizes["boundary-width"] !== undefined
-    && (!Number.isFinite(Number(state.sizes["boundary-width"]))
-      || Number(state.sizes["boundary-width"]) < 0.25
-      || Number(state.sizes["boundary-width"]) > 2.5))) {
+  }) || ["boundary-width", "selected-boundary-width"].some(id => state.sizes[id] !== undefined
+    && (!Number.isFinite(Number(state.sizes[id]))
+      || Number(state.sizes[id]) < 0.25
+      || Number(state.sizes[id]) > 2.5))) {
     throw new Error("Proje dosyasındaki boyut veya sınır kalınlığı ayarı geçersiz.");
   }
 
@@ -688,7 +873,7 @@ async function applyProjectState(state) {
   }
 
   colorKeys.forEach(key => {
-    const color = state.colors[key];
+    const color = projectColors[key];
     colorState[key] = color;
     const preview = document.getElementById(`preview-${key}`);
     if (preview) {
@@ -704,11 +889,15 @@ async function applyProjectState(state) {
   if (state.sizes["boundary-width"] !== undefined) {
     boundaryWidthInput.value = state.sizes["boundary-width"];
   }
+  if (state.sizes["selected-boundary-width"] !== undefined) {
+    selectedBoundaryWidthInput.value = state.sizes["selected-boundary-width"];
+  }
   updateBoundaryWidthOutput();
+  updateSelectedBoundaryWidthOutput();
   ["x", "y", "w", "h"].forEach(key => { currentViewBox[key] = viewBox[key]; });
 
   for (const [id, control] of layerControls) {
-    control.checked = state.layers[id];
+    control.checked = projectLayers[id];
     await control.onchange();
   }
   updateStyles();
@@ -743,6 +932,23 @@ async function initMap() {
     pathGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
     pathGroup.setAttribute("id", "layer-provinces");
     svg.appendChild(pathGroup);
+
+    roadsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    roadsGroup.setAttribute("class", "roads-layer");
+    roadsGroup.setAttribute("clip-path", "url(#turkey-land-clip)");
+    roadsGroup.style.display = "none";
+    svg.appendChild(roadsGroup);
+
+    railwaysGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    railwaysGroup.setAttribute("class", "railways-layer");
+    railwaysGroup.setAttribute("clip-path", "url(#turkey-land-clip)");
+    railwaysGroup.style.display = "none";
+    svg.appendChild(railwaysGroup);
+
+    airportsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    airportsGroup.setAttribute("class", "airports-layer");
+    airportsGroup.style.display = "none";
+    svg.appendChild(airportsGroup);
 
     mountainsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
     mountainsGroup.setAttribute("class", "mountains-layer");
@@ -890,6 +1096,52 @@ MapTools.bindAnnotations({
 });
 // Switch Olayları
 toggleBoundarySwitch.onchange = () => { showBoundaries = toggleBoundarySwitch.checked; updateStyles(); };
+toggleSelectedBoundarySwitch.onchange = () => {
+  showSelectedBoundaries = toggleSelectedBoundarySwitch.checked;
+  updateStyles();
+};
+toggleRoadsSwitch.onchange = async () => {
+  showRoads = toggleRoadsSwitch.checked;
+  if (showRoads && !roadsLoaded) {
+    try {
+      await loadRoadsLayer();
+    } catch (error) {
+      console.error("Karayolu katmanı yüklenemedi:", error);
+      roadsGroup.replaceChildren();
+      toggleRoadsSwitch.checked = false;
+      showRoads = false;
+    }
+  }
+  roadsGroup.style.display = showRoads ? "block" : "none";
+};
+toggleRailwaysSwitch.onchange = async () => {
+  showRailways = toggleRailwaysSwitch.checked;
+  if (showRailways && !railwaysLoaded) {
+    try {
+      await loadRailwaysLayer();
+    } catch (error) {
+      console.error("Demir yolu katmanı yüklenemedi:", error);
+      railwaysGroup.replaceChildren();
+      toggleRailwaysSwitch.checked = false;
+      showRailways = false;
+    }
+  }
+  railwaysGroup.style.display = showRailways ? "block" : "none";
+};
+toggleAirportsSwitch.onchange = async () => {
+  showAirports = toggleAirportsSwitch.checked;
+  if (showAirports && !airportsLoaded) {
+    try {
+      await loadAirportsLayer();
+    } catch (error) {
+      console.error("Havalimanı katmanı yüklenemedi:", error);
+      airportsGroup.replaceChildren();
+      toggleAirportsSwitch.checked = false;
+      showAirports = false;
+    }
+  }
+  airportsGroup.style.display = showAirports ? "block" : "none";
+};
 toggleHydrologySwitch.onchange = async () => {
   showHydrology = toggleHydrologySwitch.checked;
   if (showHydrology && !hydrologyLoaded) await loadHydrologyData();
@@ -950,8 +1202,20 @@ function updateBoundaryWidthOutput() {
     maximumFractionDigits: 2
   });
 }
+function updateSelectedBoundaryWidthOutput() {
+  selectedBoundaryWidthOutput.value = Number(selectedBoundaryWidthInput.value).toLocaleString("tr-TR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+updateBoundaryWidthOutput();
+updateSelectedBoundaryWidthOutput();
 boundaryWidthInput.oninput = () => {
   updateBoundaryWidthOutput();
+  updateStyles();
+};
+selectedBoundaryWidthInput.oninput = () => {
+  updateSelectedBoundaryWidthOutput();
   updateStyles();
 };
 document.getElementById("search-input").oninput = (e) => {
