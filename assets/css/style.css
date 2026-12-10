@@ -436,6 +436,25 @@
 }
 
 .nav-link.active {
-  background-color: #fde8e8;
-  color: #b91c1c;
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.nav-link:hover,
+.nav-link.active:hover {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+@media (max-width: 639px) {
+  .site-navbar { padding: 8px 10px; }
+  .navbar-container { gap: 8px; }
+  .navbar-brand { width: 100%; justify-content: center; font-size: 0.95rem; }
+  .navbar-logo { height: 28px; }
+  .navbar-links { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .nav-link { min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px 4px; font-size: 0.76rem; }
+  .footer-top-row { align-items: flex-start; }
+  .footer-brand { gap: 8px; }
+  .footer-copyright { font-size: 0.82rem; }
+  .site-footer { margin-top: 24px; padding: 20px 12px; }
 }

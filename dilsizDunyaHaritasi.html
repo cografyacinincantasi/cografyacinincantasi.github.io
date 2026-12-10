@@ -19,8 +19,8 @@
   <meta name="twitter:description" content="Dünya haritanızı özelleştirin ve SVG, PNG veya JPEG olarak indirin.">
   <meta name="twitter:image" content="https://cografyacinincantasi.github.io/assets/logo.png">
   <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="stylesheet" href="assets/css/map-base.css?v=boundary-width-control-1">
-  <link rel="stylesheet" href="assets/css/style.css?v=11">
+  <link rel="stylesheet" href="assets/css/map-base.css?v=mobile-export-alignment-2">
+  <link rel="stylesheet" href="assets/css/style.css?v=14">
 </head>
 <body>
   <nav class="site-navbar">
@@ -333,12 +333,20 @@
     <!-- 3. İNDİRME KONTROLLERİ -->
     <section class="export-bar">
       <div class="project-controls export-controls">
-        <button id="open-project" type="button" class="btn btn-primary">SVG Harita Dosyasını Aç</button>
-        <button id="reset-map" type="button" class="btn btn-reset">Ekrandaki Haritayı Sıfırla</button>
-        <button id="download-svg" type="button" class="btn btn-download-svg">SVG İndir</button>
-        <button id="download-png" type="button" class="btn btn-download-png">PNG İndir</button>
-        <button id="download-jpeg" type="button" class="btn btn-download-jpg">JPG İndir</button>
-        <label class="export-scope-option"><input id="export-current-view" type="checkbox"> Yalnızca görünen alanı indir</label>
+        <div class="export-left">
+          <div class="export-project-actions">
+            <button id="open-project" type="button" class="btn btn-primary">SVG Harita Dosyasını Aç</button>
+            <button id="reset-map" type="button" class="btn btn-reset">Ekrandaki Haritayı Sıfırla</button>
+          </div>
+        </div>
+        <div class="export-right">
+          <div class="export-download-actions">
+            <button id="download-svg" type="button" class="btn btn-download-svg">SVG İndir</button>
+            <button id="download-png" type="button" class="btn btn-download-png">PNG İndir</button>
+            <button id="download-jpeg" type="button" class="btn btn-download-jpg">JPG İndir</button>
+          </div>
+          <label class="export-scope-option"><input id="export-current-view" type="checkbox"> Yalnızca görünen alanı indir</label>
+        </div>
         <input id="project-file" type="file" accept=".svg,image/svg+xml,.json,application/json" hidden>
         <span id="project-save-status" class="project-save-status" role="status" aria-live="polite"></span>
       </div>

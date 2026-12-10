@@ -313,6 +313,19 @@ window.MapTools = (function () {
     let spacePressed = false;
     let panState = null;
     let suppressMapClick = false;
+    const touchPointers = new Map();
+    let touchPanState = null;
+    let pinchState = null;
+
+    const navigationHint = mapFrame.querySelector(".map-navigation-hint");
+    function updateNavigationHint() {
+      if (!navigationHint) return;
+      navigationHint.textContent = window.matchMedia("(pointer: coarse)").matches
+        ? "Bir parmakla kaydır · İki parmakla yakınlaştır"
+        : "Fare tekerleği: imlece göre yakınlaştır · Space + sürükle: kaydır";
+    }
+    updateNavigationHint();
+    window.matchMedia("(pointer: coarse)").addEventListener?.("change", updateNavigationHint);
 
     function screenToViewBoxPoint(clientX, clientY, inverseMatrix = null) {
       return clientToSvgPoint(getSvg(), clientX, clientY, inverseMatrix);
@@ -378,6 +391,119 @@ window.MapTools = (function () {
       if (event.code === "Space") stopPanning();
     }, true);
     window.addEventListener("blur", stopPanning);
+
+    mapFrame.addEventListener("pointerdown", event => {
+      const svg = getSvg();
+      if (event.pointerType !== "touch" || event.target.closest(".zoom-controls")
+        || event.target.closest(".svg-interactive") || !svg?.contains(event.target)) return;
+
+      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      mapFrame.setPointerCapture(event.pointerId);
+
+      if (touchPointers.size === 1) {
+        const ctm = svg.getScreenCTM();
+        touchPanState = ctm ? {
+          pointerId: event.pointerId,
+          startClientX: event.clientX,
+          startClientY: event.clientY,
+          startViewBox: { ...getCurrentVB() },
+          scaleX: ctm.a,
+          scaleY: ctm.d,
+          moved: false
+        } : null;
+      } else if (touchPointers.size === 2) {
+        const points = Array.from(touchPointers.values());
+        const ctm = svg.getScreenCTM();
+        const startMidX = (points[0].x + points[1].x) / 2;
+        const startMidY = (points[0].y + points[1].y) / 2;
+        const startPoint = ctm ? screenToViewBoxPoint(startMidX, startMidY) : null;
+        pinchState = ctm && startPoint ? {
+          startDistance: Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y),
+          startMidX,
+          startMidY,
+          anchorX: startPoint.x,
+          anchorY: startPoint.y,
+          startViewBox: { ...getCurrentVB() }
+        } : null;
+        touchPanState = null;
+        suppressMapClick = true;
+      }
+      event.preventDefault();
+    }, true);
+
+    mapFrame.addEventListener("pointermove", event => {
+      if (event.pointerType !== "touch" || !touchPointers.has(event.pointerId)) return;
+      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (touchPointers.size === 2 && pinchState) {
+        const points = Array.from(touchPointers.values());
+        const distance = Math.max(1, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y));
+        const midX = (points[0].x + points[1].x) / 2;
+        const midY = (points[0].y + points[1].y) / 2;
+        const svg = getSvg();
+        const ctm = svg?.getScreenCTM();
+        if (!ctm) return;
+
+        const initialVB = getInitialVB();
+        const width = Math.max(initialVB.w / 20, Math.min(initialVB.w * 4,
+          pinchState.startViewBox.w * pinchState.startDistance / distance));
+        const height = pinchState.startViewBox.h * width / pinchState.startViewBox.w;
+        const offsetX = (pinchState.anchorX - pinchState.startViewBox.x) / pinchState.startViewBox.w;
+        const offsetY = (pinchState.anchorY - pinchState.startViewBox.y) / pinchState.startViewBox.h;
+        const panDeltaX = (midX - pinchState.startMidX) / ctm.a;
+        const panDeltaY = (midY - pinchState.startMidY) / ctm.d;
+        const vb = getCurrentVB();
+        vb.x = pinchState.anchorX - offsetX * width - panDeltaX;
+        vb.y = pinchState.anchorY - offsetY * height - panDeltaY;
+        vb.w = width;
+        vb.h = height;
+        applyVB();
+        suppressMapClick = true;
+        event.preventDefault();
+        return;
+      }
+
+      if (touchPanState && event.pointerId === touchPanState.pointerId) {
+        const dx = event.clientX - touchPanState.startClientX;
+        const dy = event.clientY - touchPanState.startClientY;
+        if (Math.hypot(dx, dy) > 6) {
+          touchPanState.moved = true;
+          suppressMapClick = true;
+        }
+        if (!touchPanState.moved) return;
+        const vb = getCurrentVB();
+        vb.x = touchPanState.startViewBox.x - dx / touchPanState.scaleX;
+        vb.y = touchPanState.startViewBox.y - dy / touchPanState.scaleY;
+        applyVB();
+        event.preventDefault();
+      }
+    }, { passive: false });
+
+    function finishTouchPointer(event) {
+      if (event.pointerType !== "touch" || !touchPointers.has(event.pointerId)) return;
+      touchPointers.delete(event.pointerId);
+      if (touchPointers.size === 1) {
+        const [pointerId, point] = touchPointers.entries().next().value;
+        const svg = getSvg();
+        const ctm = svg?.getScreenCTM();
+        touchPanState = ctm ? {
+          pointerId,
+          startClientX: point.x,
+          startClientY: point.y,
+          startViewBox: { ...getCurrentVB() },
+          scaleX: ctm.a,
+          scaleY: ctm.d,
+          moved: false
+        } : null;
+        pinchState = null;
+      } else if (touchPointers.size === 0) {
+        touchPanState = null;
+        pinchState = null;
+        window.setTimeout(() => { suppressMapClick = false; }, 0);
+      }
+    }
+    mapFrame.addEventListener("pointerup", finishTouchPointer);
+    mapFrame.addEventListener("pointercancel", finishTouchPointer);
 
     mapFrame.addEventListener("pointerdown", event => {
       const svg = getSvg();
@@ -450,12 +576,13 @@ window.MapTools = (function () {
     let isDragging = false;
     let startPointerX, startPointerY, startX, startY;
 
-    element.onmousedown = (e) => {
+    element.onpointerdown = (e) => {
       e.stopPropagation();
       const svgElement = getSvg();
       const startPoint = clientToSvgPoint(svgElement, e.clientX, e.clientY);
       if (!startPoint) return;
       isDragging = true;
+      element.setPointerCapture?.(e.pointerId);
 
       startPointerX = startPoint.x;
       startPointerY = startPoint.y;
@@ -475,12 +602,13 @@ window.MapTools = (function () {
         startY = parseFloat(element.getAttribute(isText ? "y" : "cy") || element.getAttribute("y") || 0);
       }
 
-      document.onmousemove = (moveEv) => {
+      element.onpointermove = (moveEv) => {
         if (!isDragging) return;
         const point = clientToSvgPoint(svgElement, moveEv.clientX, moveEv.clientY);
         if (!point) return;
         const dx = point.x - startPointerX;
         const dy = point.y - startPointerY;
+        moveEv.preventDefault();
 
         if (isText || element.tagName === "rect") {
           element.setAttribute("x", startX + dx);
@@ -499,11 +627,14 @@ window.MapTools = (function () {
         }
       };
 
-      document.onmouseup = () => {
+      const finishDragging = () => {
         isDragging = false;
-        document.onmousemove = null;
-        document.onmouseup = null;
+        element.onpointermove = null;
+        element.onpointerup = null;
+        element.onpointercancel = null;
       };
+      element.onpointerup = finishDragging;
+      element.onpointercancel = finishDragging;
     };
   }
 
