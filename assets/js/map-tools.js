@@ -178,7 +178,7 @@ window.MapTools = (function () {
       if (!skipPageHideSave) saveToBrowser();
     });
 
-    async function loadProject(project) {
+    async function loadProject(project, fromAutoSave = false) {
       if (!isPlainObject(project)
         || project.format !== projectFormat
         || project.version !== 1
@@ -194,7 +194,7 @@ window.MapTools = (function () {
 
       isRestoring = true;
       try {
-        await applyState(state);
+        await applyState(state, fromAutoSave);
         restoreAnnotations(getLabelGroup(), state.annotations, getSvg, getCurrentVB);
       } finally {
         isRestoring = false;
@@ -263,7 +263,7 @@ window.MapTools = (function () {
 
     if (savedProject) {
       try {
-        loadProject(JSON.parse(savedProject)).catch(error => {
+        loadProject(JSON.parse(savedProject), true).catch(error => {
           console.error("Tarayıcıdaki proje geri yüklenemedi:", error);
           setStatus("Önceki proje geri yüklenemedi.");
         });

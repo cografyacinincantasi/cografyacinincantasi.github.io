@@ -12,7 +12,7 @@ Ders sunumları, çalışma yaprakları, sınav soruları ve dizgi süreçleri i
 * **Ana Vitrin (`index.html`):** Tüm etkileşimli harita ve materyal araçlarına tek noktadan erişim sağlayan ana sayfa.
 * **Dilsiz Türkiye Haritası Oluşturucu (`dilsizTurkiyeHaritasi.html`):**
   * 81 il seçimi, arama filtresi ve tek tıkla renklendirme.
-  * 7 coğrafi bölge sınırı, şehirler arası karayolları, demiryolları, faal sivil havalimanları, aktif fay hatları (KAF, DAF, BAF), sıradağlar, akarsu-göl ağı, komşu ülkeler, çevre denizler ve 36°–42° K / 26°–45° D koordinat ağı katmanları.
+  * 7 coğrafi bölge sınırı, ana karayolları, demiryolları, faal sivil havalimanları, aktif fay hatları (KAF, DAF, BAF), sıradağlar, akarsu-göl ağı, komşu ülkeler, çevre denizler ve 36°–42° K / 26°–45° D koordinat ağı katmanları.
 * **Dilsiz Dünya Haritası Oluşturucu (`dilsizDunyaHaritasi.html`):**
   * Ülke boyama, küçük ada ülkeleri filtresi, tektonik levha sınırları, büyük sıradağ kuşakları, ana akarsular, okyanus etiketleri ve Ekvator–dönence koordinat ağı.
 
@@ -37,9 +37,9 @@ Harita geometrileri ve akarsu-göl katmanları `assets/data/` altında tutulur; 
 
 * Ülke sınırları `datasets/geo-countries` deposunun `68b790223932ff909e68e6e2351381d93c6393d3` sürümünden alınmıştır. MIT lisans metni `assets/data/LICENSE-geo-countries` içindedir.
 * Türkiye il sınırları ile Türkiye ve dünya akarsu-göl verileri Natural Earth Vector'ın `ca96624a56bd078437bca8184e78163e5039ad19` sürümünden türetilmiştir. Natural Earth verileri kamu malıdır.
-* Şehirler arası karayolları, Geofabrik'in [Türkiye OpenStreetMap dökümünden](https://download.geofabrik.de/europe/turkey.html) (10 Aralık 2026 snapshot'ı; motorway, trunk, primary ve secondary sınıfları) alınmış ve harita ölçeğine göre sadeleştirilmiştir; harita ekranında il sınırları dışına taşan kısımlar kırpılır. Kaynak: [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright); lisans: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-* Demiryolu hatları Natural Earth 1:10m kültürel verilerinden (`martynafford/natural-earth-geojson`, `0b9a6ceb0a7032713abd9460ac1e995a9c60cd1e`) Türkiye sınırlarına kırpılmıştır. Natural Earth verileri kamu malıdır.
-* Havalimanı noktaları OurAirports (`davidmegginson/ourairports-data`, `c1720553ddbf2cb743b1ddc01b5092f9a0e59a79`) verisinden Türkiye'de scheduled-service kaydı bulunan büyük ve orta ölçekli havalimanları seçilerek oluşturulmuştur. OurAirports verileri kamu malıdır; doğruluk garantisi yoktur.
+* Ana karayolları, Geofabrik'in [Türkiye OpenStreetMap dökümünden](https://download.geofabrik.de/europe/turkey.html) (10 Aralık 2026 snapshot'ı; motorway, trunk ve primary sınıfları) alınmış ve harita ölçeğine göre sadeleştirilmiştir. Kaynak: [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright); lisans: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+* Demiryolu hatları Natural Earth 1:10m kültürel verilerinden (`martynafford/natural-earth-geojson`, `0b9a6ceb0a7032713abd9460ac1e995a9c60cd1e`) Türkiye sınırlarına kırpılmış ve haritada çift siyah çizgi olarak gösterilmiştir. Natural Earth verileri kamu malıdır.
+* Havalimanı noktaları OurAirports (`davidmegginson/ourairports-data`, `c1720553ddbf2cb743b1ddc01b5092f9a0e59a79`) verisinden Türkiye'de scheduled-service kaydı bulunan büyük ve orta ölçekli havalimanları seçilerek oluşturulmuştur. Haritada mavi uçak simgesi kullanılır. OurAirports verileri kamu malıdır; doğruluk garantisi yoktur.
 
 PNG ve JPEG çıktıları 20 cm genişlikte 600 DPI çözünürlük bilgisiyle; SVG çıktıları ise 20 cm fiziksel genişlikte kaydedilir.
 

@@ -4,8 +4,8 @@ const colorState = {
   boundary: "#000000",
   selectedBoundary: "#000000",
   roads: "#dc2626",
-  railways: "#7c3aed",
-  airports: "#0f766e",
+  railways: "#000000",
+  airports: "#2563eb",
   water: "#0284c7",
   fault: "#dc2626",
   mountain: "#78350f",
@@ -353,10 +353,8 @@ function appendAirportMarker(feature) {
 
   const icon = document.createElementNS("http://www.w3.org/2000/svg", "path");
   icon.setAttribute("d", "M 0 -5.5 L 0.8 -4.6 L 1.2 -1.2 L 4.6 0.8 L 4.6 1.5 L 1.1 0.8 L 1.5 3.5 L 2.5 4.2 L 2.5 4.8 L 0 4 L -2.5 4.8 L -2.5 4.2 L -1.5 3.5 L -1.1 0.8 L -4.6 1.5 L -4.6 0.8 L -1.2 -1.2 L -0.8 -4.6 Z");
+  icon.setAttribute("transform", "scale(1.4)");
   icon.setAttribute("fill", colorState.airports);
-  icon.setAttribute("stroke", "#ffffff");
-  icon.setAttribute("stroke-width", "0.7");
-  icon.setAttribute("stroke-linejoin", "round");
   icon.setAttribute("class", "airport-icon");
   marker.appendChild(icon);
 
@@ -372,12 +370,11 @@ async function loadRoadsLayer() {
   const roadWidths = {
     motorway: "1.5",
     trunk: "1.35",
-    primary: "1.1",
-    secondary: "0.85"
+    primary: "1.1"
   };
-  await loadGeoJsonLayer("assets/data/turkiye-karayollari.geojson?v=intercity-1", "Karayolu", feature => {
+  await loadGeoJsonLayer("assets/data/turkiye-karayollari.geojson?v=main-roads-2", "Karayolu", feature => {
     const roadClass = feature.properties?.highway;
-    appendTransportLine(feature, roadsGroup, "road-line", colorState.roads, roadWidths[roadClass] || "0.85");
+    appendTransportLine(feature, roadsGroup, "road-line", colorState.roads, roadWidths[roadClass] || "1");
   });
   roadsLoaded = true;
   updateStyles();
@@ -787,7 +784,7 @@ function getProjectState() {
   };
 }
 
-async function applyProjectState(state) {
+async function applyProjectState(state, fromAutoSave = false) {
   const validColor = value => value === "none" || (typeof value === "string" && /^#[\da-f]{6}$/i.test(value));
   const colorKeys = Object.keys(colorState);
   const optionalColorKeys = new Set(["selectedBoundary", "roads", "railways", "airports"]);
@@ -801,6 +798,10 @@ async function applyProjectState(state) {
   const projectColors = { ...colorState, ...state.colors };
   if (!Object.hasOwn(state.colors, "selectedBoundary")) {
     projectColors.selectedBoundary = state.colors.boundary;
+  }
+  if (fromAutoSave) {
+    if (state.colors.railways === "#7c3aed") projectColors.railways = colorState.railways;
+    if (state.colors.airports === "#0f766e") projectColors.airports = colorState.airports;
   }
 
   const layerControls = [
